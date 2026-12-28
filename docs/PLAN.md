@@ -372,6 +372,8 @@ PWA install + offline gallery cache · SEO (design pages indexed, WhatsApp/socia
 - ✅ Admin console: overview KPIs, design list with publish toggle, create/edit design with photo upload,
   request inbox.
 - ✅ 6 catalogue photos (generated placeholders, ~150 KB each — real photos replace them in M1 handover).
+- ✅ Deployed to Vercel — <https://khaka-master.vercel.app> (project `khaka-master`, linked to
+  `itshamiz01/khaka-master`, env vars for Supabase URL + anon key + site URL set).
 - ⚠️ **Preview limitation:** this sandbox has no egress to Supabase, so server-side reads fall back to a
   snapshot of the same seed with a visible “Preview data” banner. On Vercel the live database is used.
   This is the one thing I could not verify end-to-end from here.

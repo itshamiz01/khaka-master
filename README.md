@@ -6,6 +6,9 @@ A single-vendor ordering platform for a khaka/zari hand-embroidery artisan — d
 
 ## Status
 
+**Live URL:** <https://khaka-master.vercel.app> — this build reads the live database.
+(The in-sandbox dev preview can't reach Supabase and shows a "Preview data" banner instead.)
+
 **M1 shipped.** Postgres (Supabase, Mumbai) is live with 27 tables, RLS everywhere, a 42-category
 taxonomy and 12 seeded designs; `scripts/validate-schema.py` runs 22 behavioural checks against it.
 The Next.js storefront and admin console are running: gallery with search and filters, design detail
