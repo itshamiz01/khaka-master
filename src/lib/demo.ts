@@ -490,3 +490,148 @@ export const demoMonthlyRevenue = [
   { label: "Sep", paise: 26200000 }, { label: "Oct", paise: 31800000 },
   { label: "Nov", paise: 29600000 }, { label: "Dec", paise: 24600000 },
 ];
+
+/* ── batch 2: khaka tracing sheets + finished zari/zardozi work ───────────── */
+type Batch2 = {
+  code: string;
+  title: string;
+  description: string;
+  garment_type: string;
+  motif_style: string;
+  placement: string;
+  work_type: string;
+  size_inches: number;
+  width_in: number;
+  height_in: number;
+  lead_time_days: number;
+  price_min_paise: number;
+  price_max_paise: number;
+  is_premium: boolean;
+  is_trending: boolean;
+  published_at: string;
+  path: string;
+  color: string;
+  alt: string;
+  service_scope: "digital" | "physical" | "both";
+  pricing_mode: "fixed" | "quote";
+  fixed_price_paise: number | null;
+  complexity: "simple" | "medium" | "intricate" | "bridal";
+  file_formats: string[];
+};
+
+const BATCH2: Batch2[] = [
+  {
+    code: "KM-KHK-1013", title: "Bridal Blouse Back Khaka",
+    description:
+      "Hand-drawn blouse back khaka with climbing rose vines and a scalloped hem border. Supplied as a print-ready PDF plus a JPG for phone reference, drawn to your neckline depth.",
+    garment_type: "blouse", motif_style: "floral", placement: "back", work_type: "khaka",
+    size_inches: 14, width_in: 12, height_in: 13, lead_time_days: 3,
+    price_min_paise: 59900, price_max_paise: 59900, is_premium: true, is_trending: true,
+    published_at: "2026-12-27T10:00:00Z", path: "/catalogue/khk-1013.jpg", color: "#EFE9DC",
+    alt: "Bridal blouse back khaka drawn in blue ink on tracing paper with rose vines",
+    service_scope: "digital", pricing_mode: "fixed", fixed_price_paise: 59900,
+    complexity: "intricate", file_formats: ["pdf", "jpg"],
+  },
+  {
+    code: "KM-KHK-1014", title: "Saree Pallu Peacock Khaka",
+    description:
+      "Full pallu composition: central peacock, jaal lattice, paisley corners and a double-line border. Drawn at 30 inches and supplied with repeat marks so it tiles to any pallu width.",
+    garment_type: "saree", motif_style: "peacock", placement: "pallu", work_type: "khaka",
+    size_inches: 30, width_in: 26, height_in: 30, lead_time_days: 4,
+    price_min_paise: 89900, price_max_paise: 89900, is_premium: true, is_trending: false,
+    published_at: "2026-12-27T09:00:00Z", path: "/catalogue/khk-1014.jpg", color: "#EDE7DA",
+    alt: "Saree pallu khaka tracing with peacock, jaal lattice and paisley corners",
+    service_scope: "digital", pricing_mode: "fixed", fixed_price_paise: 89900,
+    complexity: "intricate", file_formats: ["pdf", "jpg"],
+  },
+  {
+    code: "KM-KHK-1015", title: "Sleeve Buti Khaka Sheet",
+    description:
+      "A repeat sheet of small floral butis with diamond dots, laid out in an even grid. The cheapest way to get handwork onto sleeves, cuffs and small panels.",
+    garment_type: "blouse", motif_style: "floral", placement: "sleeve", work_type: "khaka",
+    size_inches: 10, width_in: 6, height_in: 9, lead_time_days: 2,
+    price_min_paise: 39900, price_max_paise: 39900, is_premium: false, is_trending: true,
+    published_at: "2026-12-27T08:00:00Z", path: "/catalogue/khk-1015.jpg", color: "#EFEAE0",
+    alt: "Sleeve buti khaka sheet with a repeating grid of small floral motifs",
+    service_scope: "digital", pricing_mode: "fixed", fixed_price_paise: 39900,
+    complexity: "simple", file_formats: ["pdf", "png"],
+  },
+  {
+    code: "KM-ZAR-1016", title: "Emerald Zari Blouse Back",
+    description:
+      "Dense gold zari floral vines on emerald silk, with kundan stones, sequins and a scalloped neckline border. Worked on your blouse; quoted once we see the fabric and size.",
+    garment_type: "blouse", motif_style: "floral", placement: "back", work_type: "zari",
+    size_inches: 14, width_in: 12, height_in: 13, lead_time_days: 12,
+    price_min_paise: 280000, price_max_paise: 420000, is_premium: true, is_trending: true,
+    published_at: "2026-12-26T10:00:00Z", path: "/catalogue/zar-1016.jpg", color: "#1C4A38",
+    alt: "Emerald silk blouse back with dense gold zari florals, kundan and sequins",
+    service_scope: "physical", pricing_mode: "quote", fixed_price_paise: null,
+    complexity: "intricate", file_formats: [],
+  },
+  {
+    code: "KM-ZRD-1017", title: "Zardozi Sherwani Yoke",
+    description:
+      "Antique gold dabka and zari jaal on ivory raw silk, raised metal work with bead highlights and a buti placket border. Traditional density, built to sit under a jacket.",
+    garment_type: "sherwani", motif_style: "mughal", placement: "yoke", work_type: "mixed",
+    size_inches: 20, width_in: 18, height_in: 12, lead_time_days: 18,
+    price_min_paise: 450000, price_max_paise: 720000, is_premium: true, is_trending: false,
+    published_at: "2026-12-26T09:00:00Z", path: "/catalogue/zrd-1017.jpg", color: "#E6DCC9",
+    alt: "Ivory sherwani yoke with antique gold dabka zardozi jaal and bead work",
+    service_scope: "physical", pricing_mode: "quote", fixed_price_paise: null,
+    complexity: "bridal", file_formats: [],
+  },
+  {
+    code: "KM-SAR-1018", title: "Wine Zari Jaal Saree Border",
+    description:
+      "Fine gold jaal lattice with floral repeats along a wine silk border, finished with double-line piping. Worked to the length you need, priced per metre after a fabric check.",
+    garment_type: "saree", motif_style: "geometric", placement: "border", work_type: "zari",
+    size_inches: 36, width_in: 4, height_in: 36, lead_time_days: 14,
+    price_min_paise: 260000, price_max_paise: 380000, is_premium: false, is_trending: false,
+    published_at: "2026-12-25T10:00:00Z", path: "/catalogue/sar-1018.jpg", color: "#5E1A2C",
+    alt: "Wine silk saree border with fine gold zari jaal lattice and floral repeats",
+    service_scope: "physical", pricing_mode: "quote", fixed_price_paise: null,
+    complexity: "intricate", file_formats: [],
+  },
+];
+
+demoDesigns.push(
+  ...BATCH2.map((item, index) => ({
+    id: `demo-20${13 + index}`,
+    code: item.code,
+    title: item.title,
+    slug: item.code.toLowerCase(),
+    description: item.description,
+    garment_type: item.garment_type,
+    motif_style: item.motif_style,
+    placement: item.placement,
+    work_type: item.work_type,
+    size_inches: item.size_inches,
+    width_in: item.width_in,
+    height_in: item.height_in,
+    lead_time_days: item.lead_time_days,
+    price_min_paise: item.price_min_paise,
+    price_max_paise: item.price_max_paise,
+    is_premium: item.is_premium,
+    is_trending: item.is_trending,
+    is_published: true,
+    view_count: 120 + index * 37,
+    like_count: 14 + index * 5,
+    published_at: item.published_at,
+    service_scope: item.service_scope,
+    pricing_mode: item.pricing_mode,
+    fixed_price_paise: item.fixed_price_paise,
+    complexity: item.complexity,
+    file_formats: item.file_formats,
+    is_available: true,
+    design_media: [media(`b2-${index}`, item.path, item.color, item.alt)],
+  })),
+);
+
+demoCategories.push({
+  id: "work-khaka",
+  slug: "khaka",
+  kind: "work",
+  name_en: "Khaka Design",
+  name_hi: null,
+  sort: 5,
+});

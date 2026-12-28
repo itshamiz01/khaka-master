@@ -387,6 +387,14 @@ PWA install + offline gallery cache · SEO (design pages indexed, WhatsApp/socia
   mobile tab bar; `/orders` and `/profile` are new, `/account` redirects.
 - ✅ Design pages and the gallery now understand service scope and pricing mode.
 
+### Catalogue batch 2 (khaka sheets + finished work)
+- ✅ New `khaka` work category — the tracing is a product in its own right.
+- ✅ 6 designs: `KM-KHK-1013/1014/1015` (digital khaka, fixed ₹399–₹899) and `KM-ZAR-1016`,
+  `KM-ZRD-1017`, `KM-SAR-1018` (physical handwork, quotation).
+- ✅ Seed SQL in `supabase/seed_catalogue_batch2.sql` (idempotent) and mirrored in `src/lib/demo.ts`
+  so the offline preview matches the database.
+- ⚠️ Photography is generated, not the artisan's. Replacing it is the single highest-value task left.
+
 ### Not built
 Quote builder, order pipeline/status changes, payments, digital-delivery UI, chat (M2–M4). Inventory,
 loyalty, analytics (M4–M5).
