@@ -37,7 +37,7 @@ Here is what I recommend cutting from v1, **and the cheap substitute that delive
 |---|---|---|
 | **AI image preview** (draw region on cloth photo → AI render) | ❌ Defer to Phase 3 | Needs a trained model, GPU cost, and produces *wrong* previews — in a trust-based trade a bad preview costs the order. **Substitute:** customer uploads photo + admin replies with 2–3 photos of similar past work. That is literally what the customer wanted: confidence. |
 | **Flutter (Android + iOS)** | ⚠️ Defer — see §3.2 | No Flutter SDK in this environment, and app-store distribution is the *slowest* path to first revenue. |
-| **11 languages** | ❌ 2 languages in v1 (English + Hindi), architecture ready for 11 | Machine-translated Urdu/Tamil embroidery terminology will read as broken to a native speaker, and this is a trust purchase. Hindi first is the real unlock. |
+| **11 languages** | ❌ English only in v1, architecture ready for 11 | Machine-translated Urdu/Tamil embroidery terminology will read as broken to a native speaker, and this is a trust purchase. Hindi first is the real unlock. |
 | **Push notifications (FCM)** | ⚠️ Web push + WhatsApp instead | Web push needs no store, no FCM keys, no Play Services. WhatsApp is where the customer already lives. |
 | **Google Maps** | ❌ Defer | Only matters if customers physically visit. Add when there's a workshop address to show. |
 | **Voice notes in chat** | ⏸ v1.5 | Record-and-send works cheaply with the same upload pipeline; ship after photos/PDF. |
@@ -221,8 +221,10 @@ Transitions are **one-way** except `on_hold` (resumable) and `revision_requested
 
 ## 8. Identity, roles, permissions
 
-- **Customer:** phone number is identity. OTP at signup; session persists for 60 days (users *hate* re-verifying).
-- **OTP delivery is a pluggable provider** (`MockProvider` in dev → `MSG91`/`Twilio` in prod). ⚠️ **Real India SMS needs DLT registration** (TRAI) with a template approved before transactional OTPs will deliver — that's a days-to-weeks process. Until then: mock OTP (fixed code for whitelisted test numbers) + email magic link so the app is fully testable today. This is a business-process blocker, not a code one.
+**DECIDED (2026-12-28):** v1 ships **email + Google sign-in**; the phone number is captured in the profile and is the identity *the business uses* (orders, WhatsApp, courier), even though login is by email. Rationale: real SMS OTP in India needs DLT/TRAI registration with an approved template — weeks of paperwork that would block every signup. The `profiles.phone` column is unique-ready, so swapping to phone-first login later needs no data migration.
+
+- Session persists 60 days (users *hate* re-verifying).
+- **OTP stays a pluggable provider** (`MockProvider` → `MSG91`/`Twilio`). Flip it on when DLT clears; the auth screens already have the phone-first flow designed.
 - **Admin** = allowlisted emails in `app_settings` + `profiles.role='admin'`, enforced server-side. `/admin` 404s for everyone else.
 - **RLS model** (D9):
   - `anon`: `SELECT` on published designs, media, categories, reviews (published), site settings.
@@ -249,7 +251,7 @@ Transitions are **one-way** except `on_hold` (resumable) and `revision_requested
 ## 10. i18n
 
 - `next-intl`, route-prefixed (`/hi/designs`), `localeDetection` on.
-- v1 ships **English + Hindi** fully; the remaining 9 languages are **translation files only** — zero code changes to add them (D6).
+- **DECIDED (2026-12-28): v1 ships English only.** The i18n plumbing, `messages/` directory and `profiles.locale` exist from day one, so Hindi is a translation file — not a refactor. Hindi is the first language added after v1, because that is where most of the artisan's walk-in customers actually read.
 - **Urdu switches the layout to RTL** — build with logical CSS properties (`margin-inline-start`) from day one so RTL is free later.
 - Numbers, ₹ formatting and dates localized (`Intl.NumberFormat('en-IN')` → `1,80,000`).
 - **Rule:** no user-facing string in components. Ever.
@@ -291,8 +293,8 @@ Seed: **40 demo designs** across all categories (2 per combination at minimum) w
 Each milestone is independently shippable and has an acceptance test you can perform on your phone.
 
 ### M1 — Foundation & catalogue
-Next.js app + Supabase schema/RLS/seed · home gallery · design detail · category filters + search · admin login · design CRUD with media upload · en/hi skeleton · deploy to Vercel.
-**Acceptance:** Friend uploads 10 designs from his phone in <10 min; a stranger opens a shared design link and sees it in Hindi with correct photos and price range.
+Next.js app + Supabase schema/RLS/seed · home gallery · design detail · category filters + search · admin login · design CRUD with media upload · English UI with i18n plumbing · deploy to Vercel.
+**Acceptance:** Friend uploads 10 designs from his phone in <10 min; a stranger opens a shared WhatsApp link and sees the design with correct photos, price range and lead time on mobile.
 
 ### M2 — Requests & quotes (the money path)
 Custom request flow with uploads · admin request inbox · quote builder (amount, advance, days, delivery date) · accept/reject · quote → order conversion · in-app notifications + WhatsApp share links.
@@ -329,24 +331,42 @@ PWA install + offline gallery cache · SEO (design pages indexed, WhatsApp/socia
 
 ---
 
-## 15. Open questions — and what I'll assume if you don't answer
+## 15. Decisions — locked 2026-12-28
 
-| # | Question | My default |
+| # | Question | Decision |
 |---|---|---|
-| 1 | Web PWA or Flutter-first? | **Web PWA** (§3.2) |
-| 2 | Real Razorpay now, or mock until KYC? | **Mock**, adapter ready |
-| 3 | Phone OTP now (needs SMS provider + DLT), or email/Google + phone on profile? | **Email/Google now**, OTP when DLT clears |
-| 4 | v1 languages? | **English + Hindi** |
-| 5 | Create a new Supabase project for Khaka Master? | **Yes** — `khaka-master`, free tier, `ap-south-1`. (The existing "Fit Life Bro" project is unrelated and untouched.) |
-| 6 | Friend's city, WhatsApp number, brand spelling, real price bands? | Placeholders, clearly marked |
-| 7 | Does he ship pan-India by courier, or is pickup/local delivery the norm? | Assume courier + tracking number field |
+| 1 | Web PWA or Flutter-first? | ✅ **Mobile-first web PWA.** Flutter deferred to Phase 2. |
+| 2 | Real Razorpay now, or mock until KYC? | ✅ **Mock provider**, Razorpay adapter ready behind an interface. |
+| 3 | Phone OTP now, or email/Google + phone on profile? | ✅ **Email/Google now**; phone captured on profile; OTP when DLT clears. |
+| 4 | v1 languages? | ✅ **English only**; i18n plumbing in place, Hindi next. |
+| 5 | Create the Supabase project? | ✅ **Created** — `khaka-master`, `ap-south-1` (Mumbai), free tier. The unrelated "Fit Life Bro" project was left untouched. |
+
+### Still needed from your friend (placeholders in `site_settings` until then)
+
+| # | Item | Current placeholder |
+|---|---|---|
+| 6 | Real city, WhatsApp number, support phone, brand spelling | `+910000000000`, Surat/Gujarat |
+| 7 | Real price bands per design | Seed ₹450–₹7,800 bands, marked `PLACEHOLDER` |
+| 8 | Shipping: courier pan-India, or pickup/local? | Courier + tracking-number field |
+| 9 | GST registered? (affects invoice layout, not the schema) | `tax_rate = 0`, GSTIN blank |
 
 ---
 
-## 16. Next step
+## 16. Current state (2026-12-28)
 
-1. You answer the five decisions (or accept the defaults).
-2. I scaffold M1 — real Postgres schema, RLS, seed catalogue, working gallery, admin upload.
-3. From then on: you send prompts → I grade them against `WORKING-AGREEMENT.md` → build → you test on your phone.
+Done and verified:
+
+- ✅ 4 migrations in `supabase/migrations/`, applied to the live project (`fakgmktbixndpesokqdk`, Mumbai).
+- ✅ **27 tables**, 14 enums, 48 RLS policies, 45 functions, 5 storage buckets — **every public table has RLS on**.
+- ✅ Seed: 42 categories, 12 demo designs (58 facet links), 30 legal status transitions, site settings, one artisan row.
+- ✅ `scripts/validate-schema.py` spins up a throwaway local Postgres, applies every migration + seed, and asserts **22 behaviours** (status machine blocks illegal jumps, shipping is blocked with a balance outstanding, payment capture recalculates `paid_paise`, duplicate idempotency keys are rejected, quote acceptance works only through the RPC, signup auto-creates a profile, full-text search works). Green.
+- ✅ Keys in `.env.local` (gitignored); `.env.example` documents what's needed.
+
+Not started: the Next.js app itself. That is M1.
+
+## 17. Next step
+
+1. Say **"build M1"** and I scaffold the app — gallery, design detail, filters, admin upload, English UI, deployed preview.
+2. From then on: you send prompts → I grade them against `WORKING-AGREEMENT.md` → build → you test on your phone.
 
 **One alternative worth considering:** instead of writing prompts feature-by-feature, just say **"build M2"** or **"fix this on the gallery"**. Pointing at a milestone gives you a coherent, tested increment instead of a pile of half-features.

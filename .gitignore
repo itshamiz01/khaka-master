@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+.venv/
+__pycache__/
+
+# local databases / test artifacts
+.pgdata/
+*.log
+
+# env & secrets — never commit
+.env
+.env.*
+!.env.example
