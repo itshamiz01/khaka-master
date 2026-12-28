@@ -14,6 +14,10 @@ Stack as it actually is (not the template's blanks):
 | Payments | **None live.** Mock provider, `PaymentProvider` seam, Razorpay keys present but unused |
 | Users / traffic | **0 real users**, no traffic, 18 catalogue designs |
 
+> **Updated 2026-12-28:** this table is the *pre-fix snapshot*. Phase A is now
+> closed — items 14, 15, 16, 17, 18, 19 and 26 have moved, with evidence, in
+> `docs/PHASE-A.md`. Phases B–E are unchanged below.
+
 Statuses: **Done** · **Partial** · **Missing** · **N/A** (with reason). Nothing here is aspirational — each row cites where I looked.
 
 ## Phase A — Secure + backups
