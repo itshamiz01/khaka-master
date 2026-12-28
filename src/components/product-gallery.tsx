@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Maximize2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { mediaAspect } from "@/lib/media";
 
 export type GalleryItem = {
   id: string;
@@ -18,7 +19,7 @@ export type GalleryItem = {
 
 /* ── shared lightbox ───────────────────────────────────────────────────── */
 
-function Lightbox({
+export function Lightbox({
   items,
   index,
   onIndex,
@@ -214,12 +215,22 @@ export function ProductGallery({ items, title }: { items: GalleryItem[]; title: 
     );
   }
 
+  // The frame follows the photograph, not the other way round: a 21:9 border
+  // strip and a 4:5 garment shot both get the room they need, and neither is
+  // ever cropped to fit a shape the layout picked first.
+  const frame = {
+    portrait: "aspect-[4/5]",
+    square: "aspect-square",
+    landscape: "aspect-[3/2]",
+    wide: "aspect-[21/9]",
+  }[mediaAspect(current)];
+
   return (
     <div>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group relative block aspect-[4/5] w-full overflow-hidden rounded-[1.75rem] border border-line/70 bg-[#F7F2E8] shadow-soft"
+        className={`group relative block w-full overflow-hidden rounded-[1.75rem] border border-line/70 bg-[#F7F2E8] shadow-soft ${frame}`}
         aria-label={`View ${title} full size`}
         data-hero
       >
@@ -270,121 +281,8 @@ export function ProductGallery({ items, title }: { items: GalleryItem[]; title: 
   );
 }
 
-/* ── B. the actual khaka patterns ──────────────────────────────────────── */
-
-/**
- * "Actual Khaka Patterns Used in This Design".
- *
- * Every pattern that belongs to this design, in the atelier's order — five, nine,
- * twelve, whatever it holds. Each one is shown whole: patterns are drawings with
- * their own proportions (a border can be 4:1), and the container adapts to the
- * pattern rather than cropping the pattern to the container.
+/* ── B. the patterns ───────────────────────────────────────────────────────
+ * The pattern set is presented as slides (src/components/pattern-slides.tsx),
+ * which reuses the Lightbox below. The old grid of small squares lived here; it
+ * showed the set but never let anyone actually look at a drawing.
  */
-export function PatternShowcase({
-  patterns,
-  designCode,
-  title,
-  allowDownload = false,
-}: {
-  patterns: GalleryItem[];
-  designCode: string;
-  title: string;
-  allowDownload?: boolean;
-}) {
-  const [index, setIndex] = useState<number | null>(null);
-
-  if (patterns.length === 0) return null;
-
-  return (
-    <section className="mt-12 border-t border-line pt-8" aria-labelledby="khaka-heading" id="khaka-patterns">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="max-w-2xl">
-          <p className="eyebrow">What you actually receive</p>
-          <h2 id="khaka-heading" className="mt-1.5 font-display text-2xl leading-tight sm:text-3xl">
-            Actual Khaka Patterns Used in This Design
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-graphite">
-            See the original Khaka patterns included with this embroidery design.
-          </p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-            {title} · {patterns.length} {patterns.length === 1 ? "pattern" : "patterns"}. Each sheet is
-            drawn to scale for {designCode} — tap one to see the whole drawing, edge to edge.
-          </p>
-        </div>
-        <span className="rounded-full border border-line bg-pearl px-3 py-1.5 text-[11px] text-muted">
-          {patterns.length} {patterns.length === 1 ? "khaka" : "khakas"}
-        </span>
-      </div>
-
-      <ol className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {patterns.map((pattern, position) => (
-          <li key={pattern.id}>
-            <button
-              type="button"
-              onClick={() => setIndex(position)}
-              data-pattern={pattern.reference ?? pattern.id}
-              className="group block w-full overflow-hidden rounded-xl border border-line bg-pearl text-left transition-all hover:-translate-y-0.5 hover:shadow-soft"
-            >
-              <div className="relative h-40 overflow-hidden bg-[#F8F4EC] sm:h-44 lg:h-48">
-                <PatternImage
-                  src={pattern.src}
-                  alt={pattern.alt}
-                  sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 260px"
-                />
-                <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-ink/70 text-ivory opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
-                  <Maximize2 className="h-3 w-3" aria-hidden />
-                </span>
-                <span className="absolute left-2 top-2 rounded-full bg-ivory/90 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-graphite">
-                  {position + 1}
-                </span>
-              </div>
-              <div className="px-3 py-2.5">
-                <p className="line-clamp-2 text-[12px] font-medium leading-tight text-ink">
-                  {pattern.label || "Khaka pattern"}
-                </p>
-                {pattern.reference && (
-                  <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-muted">{pattern.reference}</p>
-                )}
-                {pattern.note && (
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-graphite">{pattern.note}</p>
-                )}
-              </div>
-            </button>
-          </li>
-        ))}
-      </ol>
-
-      {index !== null && (
-        <Lightbox
-          items={patterns}
-          index={index}
-          onIndex={setIndex}
-          onClose={() => setIndex(null)}
-          allowDownload={allowDownload}
-        />
-      )}
-    </section>
-  );
-}
-
-/** next/image with a shimmer placeholder until the file has decoded. Never crops. */
-function PatternImage({ src, alt, sizes }: { src: string; alt: string; sizes: string }) {
-  const [loaded, setLoaded] = useState(false);
-
-  return (
-    <>
-      {!loaded && <div className="skeleton absolute inset-0" aria-hidden />}
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        sizes={sizes}
-        loading="lazy"
-        onLoad={() => setLoaded(true)}
-        className={`object-contain object-center p-1.5 transition-opacity duration-500 ${
-          loaded ? "opacity-100" : "opacity-0"
-        }`}
-      />
-    </>
-  );
-}

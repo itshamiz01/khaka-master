@@ -99,3 +99,33 @@ a private Storage bucket gated on order status.
 Model A is the complete set at one price (₹200–₹500). Model B — custom CAD, hand-drawn khaka,
 paper grades, pinning — is priced per piece by the calculator and confirmed by quotation. They
 share no price field; see `docs/SERVICES.md`.
+
+## How the set is presented
+
+Two rules, both enforced in code rather than in a style guide.
+
+**Never crop a design.** A khaka is a drawing on a sheet, and a sheet has a shape.
+Every catalogue surface — the card grid, the home tiles, saved designs, the admin
+lists, the quote reference — renders with `object-contain` on a neutral ground, so
+a 21:9 border strip and a 4:5 garment shot are both shown whole. The product hero
+goes further: its frame takes the *image's* aspect (`mediaAspect`) instead of
+imposing one, so a landscape drawing is not shrunk into a tall box. There is no
+`object-cover` left anywhere under `src/`; `grep -rn "object-cover" src` is the
+regression test.
+
+**The first image is the finished piece.** `coverOf()` returns the media row marked
+`is_cover`, and the cover of a design is the photograph of the finished garment —
+never one of its patterns. `photosOf()` then orders the rest; `patternsOf()` holds
+only `kind = 'pattern'` rows, so a photograph can never leak into the pattern set.
+
+**The patterns are slides, not thumbnails.** Opening a design shows the product
+gallery, then the whole set one sheet at a time (`components/pattern-slides.tsx`):
+swipe or arrows, a `3 / 5` counter, the atelier's label and the pattern reference
+under each sheet, a thumbnail rail for jumping, and the full-size viewer on tap.
+Each sheet is fitted whole inside its slide — the pattern is the thing being
+looked at, so the container yields, not the drawing.
+
+**When the set is not published, say so.** A design with no verified patterns shows
+`PatternsPending` in that same position: the honest note from `khakaSetOf()` plus an
+*Ask for the pattern list* button. An empty space would read as a broken page, and a
+borrowed drawing from another design would be a lie.

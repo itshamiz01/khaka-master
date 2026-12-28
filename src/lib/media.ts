@@ -51,7 +51,10 @@ export function coverOf(design: Design): DesignMedia | null {
  * A 640×158 border strip is not a square: forcing it into one is what used to
  * cut the khaka in half.
  */
-export function mediaAspect(media: DesignMedia): "portrait" | "landscape" | "wide" | "square" {
+export function mediaAspect(media: {
+  width?: number | null;
+  height?: number | null;
+}): "portrait" | "landscape" | "wide" | "square" {
   if (!media.width || !media.height) return "portrait";
   const ratio = media.width / media.height;
   if (ratio > 2.2) return "wide";
