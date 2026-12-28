@@ -12,7 +12,8 @@ import { inr, inrRange, leadTime, titleCase } from "@/lib/format";
 import { SET_MESSAGE, khakaSetOf, setSizeLabel } from "@/lib/khaka";
 import { DesignCard } from "@/components/design-card";
 import { SaveButton } from "@/components/save-button";
-import { PatternShowcase, ProductGallery, type GalleryItem } from "@/components/product-gallery";
+import { ProductGallery, type GalleryItem } from "@/components/product-gallery";
+import { PatternSlides } from "@/components/pattern-slides";
 import { DataModeBanner } from "@/components/data-mode-banner";
 
 type Params = Promise<{ code: string }>;
@@ -274,6 +275,15 @@ export default async function DesignPage({ params }: { params: Params }) {
               </ol>
             )}
 
+            {set.state === "ready" && (
+              <a
+                href="#khaka-patterns"
+                className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-graphite underline underline-offset-4 hover:text-ink"
+              >
+                See all {set.count} {set.count === 1 ? "pattern" : "patterns"} below
+              </a>
+            )}
+
             {set.state !== "ready" && (
               <p className="mt-4 border-t border-gold/25 pt-3 text-[12px] leading-relaxed text-gold-dark">
                 {set.customerNote}
@@ -314,12 +324,16 @@ export default async function DesignPage({ params }: { params: Params }) {
         </div>
       </div>
 
-      <PatternShowcase
-        patterns={patternItems}
-        designCode={design.code}
-        title={design.title}
-        allowDownload={false}
-      />
+      {patternItems.length > 0 ? (
+        <PatternSlides
+          patterns={patternItems}
+          designCode={design.code}
+          title={design.title}
+          allowDownload={false}
+        />
+      ) : (
+        <PatternsPending designCode={design.code} note={set.customerNote} />
+      )}
 
       {!set.showPatterns && isStaff && (
         <p className="mt-8 rounded-xl2 border border-gold/40 bg-gold-wash/60 px-4 py-3 text-[11px] leading-relaxed text-gold-dark">
@@ -352,5 +366,39 @@ export default async function DesignPage({ params }: { params: Params }) {
       )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Shown where the slides would be, for the designs whose pattern files are not
+ * published. It says exactly what is missing and offers the pattern list in
+ * writing — a blank space, or a borrowed drawing from another design, would both
+ * be worse than saying so.
+ */
+function PatternsPending({ designCode, note }: { designCode: string; note: string }) {
+  return (
+    <section
+      id="khaka-patterns"
+      className="mt-10 scroll-mt-24 border-t border-line pt-8"
+      aria-labelledby="khaka-pending-heading"
+    >
+      <div className="rounded-xl2 border border-gold/30 bg-gold-wash/40 p-5 sm:p-6">
+        <p className="eyebrow">The khaka set</p>
+        <h2 id="khaka-pending-heading" className="mt-1.5 font-display text-2xl leading-tight text-ink sm:text-3xl">
+          The patterns for this design are not published yet
+        </h2>
+        <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-graphite">{note}</p>
+        <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">
+          We would rather show you nothing than show you a drawing that belongs to a different design.
+          Ask for the pattern list for {designCode} and we will send it in writing before you pay anything.
+        </p>
+        <Link
+          href={`/request?design=${designCode}&service=digital`}
+          className="btn-primary mt-4 inline-flex"
+        >
+          Ask for the pattern list
+        </Link>
+      </div>
+    </section>
   );
 }

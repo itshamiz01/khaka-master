@@ -154,7 +154,7 @@ export default async function BuildQuotePage({ params }: { params: Promise<{ id:
                       <img
                         src={mediaUrl(media.storage_path, "card")}
                         alt="Customer reference"
-                        className="h-24 w-full object-cover"
+                        className="h-24 w-full bg-[#F7F2E8] object-contain"
                         loading="lazy"
                       />
                     ) : (

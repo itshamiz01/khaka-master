@@ -293,7 +293,7 @@ export function DesignForm({
           >
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="Cover preview" className="aspect-[4/5] w-full object-cover" />
+              <img src={preview} alt="Cover preview" className="aspect-[4/5] w-full bg-[#F7F2E8] object-contain" />
             ) : (
               <span className="flex flex-col items-center gap-2 px-4 py-12">
                 <ImagePlus className="h-5 w-5 text-gold-dark" aria-hidden />

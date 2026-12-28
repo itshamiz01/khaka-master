@@ -64,7 +64,7 @@ export default async function AdminDesigns() {
                 <div className="relative hidden h-16 w-14 overflow-hidden rounded-lg bg-sand sm:block">
                   {cover ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={mediaUrl(cover.storage_path)} alt="" className="h-full w-full object-cover" />
+                    <img src={mediaUrl(cover.storage_path)} alt="" className="h-full w-full bg-pearl object-contain" />
                   ) : (
                     <span className="grid h-full w-full place-items-center text-[10px] text-muted">none</span>
                   )}
