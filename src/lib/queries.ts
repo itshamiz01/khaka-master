@@ -29,7 +29,18 @@ import {
  * this preview sandbox, which has no egress to Supabase) we serve the seed
  * snapshot and flag demo mode so the UI can say so out loud.
  */
+/**
+ * Marks this instance as having served the seed snapshot. It drives one UI banner
+ * and nothing else — every read still attempts the database first, so a recovered
+ * database serves live rows on the very next request.
+ *
+ * Instance-local by nature (serverless means many copies of this module exist), so
+ * it is reset on every success rather than latched: a single transient failure must
+ * not leave a banner up for the life of the instance. The worst a race can do is
+ * show the banner for one extra request, which is the safe direction to be wrong in.
+ */
 let demoMode = false;
+
 export function isDemoData() {
   return demoMode;
 }
@@ -38,13 +49,19 @@ function enterDemo() {
   demoMode = true;
 }
 
+function leaveDemo() {
+  if (demoMode) demoMode = false;
+}
+
 async function safe<T>(label: string, run: () => Promise<T>, fallback: () => T): Promise<T> {
   if (process.env.FORCE_DEMO_DATA === "1") {
     demoMode = true;
     return fallback();
   }
   try {
-    return await run();
+    const result = await run();
+    leaveDemo();
+    return result;
   } catch (error) {
     demoMode = true;
     log.warn("data.fallback", { source: label, err: errInfo(error) });

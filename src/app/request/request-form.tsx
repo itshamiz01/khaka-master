@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ImagePlus, Loader2, X } from "lucide-react";
 import { submitRequest, uploadFile } from "@/app/actions";
@@ -25,6 +25,10 @@ export function RequestForm({
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // Item 25: one key per submission attempt. It survives a failed attempt (so a
+  // retry of the same brief cannot duplicate) and is cleared on success (so the
+  // *next* brief is a new row).
+  const submissionKey = useRef<string | null>(null);
 
   const garments = categories.filter((c) => c.kind === "garment");
 
@@ -64,6 +68,8 @@ export function RequestForm({
       }
 
       formData.set("media_paths", uploaded.join(","));
+      submissionKey.current ??= crypto.randomUUID();
+      formData.set("idempotency", submissionKey.current);
       setProgress("Sending your request…");
 
       const result = await submitRequest(formData);
@@ -75,6 +81,7 @@ export function RequestForm({
       }
 
       setDone(result.requestId);
+      submissionKey.current = null;
       form.reset();
       setFiles([]);
       setProgress(null);

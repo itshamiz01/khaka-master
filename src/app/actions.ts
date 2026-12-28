@@ -16,6 +16,7 @@ import {
   text,
   uuid,
 } from "@/lib/validate";
+import { isUniqueViolation, normaliseIdempotencyKey } from "@/lib/idempotency";
 
 /* ─────────────────────────── auth ─────────────────────────── */
 
@@ -139,6 +140,9 @@ export async function submitRequest(formData: FormData): Promise<RequestResult> 
       service_kind: serviceKind,
       delivery_pref: serviceKind === "digital" ? ("digital" as const) : null,
       status: "submitted" as const,
+      // Item 25. Null for a client that did not send one; the unique index treats
+      // nulls as distinct, so those submissions behave exactly as before.
+      idempotency_key: normaliseIdempotencyKey(formData.get("idempotency")),
     };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "Please check the form and try again.") };
@@ -159,7 +163,25 @@ export async function submitRequest(formData: FormData): Promise<RequestResult> 
     .select("id")
     .single();
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    // A replay of the same submission (double tap, retried request) is a success,
+    // not a failure: the row is already there, so answer with it. The unique index
+    // on (customer_id, idempotency_key) is what makes this detectable at all.
+    if (isUniqueViolation(error) && payload.idempotency_key) {
+      const { data: existing } = await supabase
+        .from("custom_requests")
+        .select("id")
+        .eq("customer_id", user.id)
+        .eq("idempotency_key", payload.idempotency_key)
+        .maybeSingle();
+
+      if (existing) {
+        return { ok: true, requestId: existing.id };
+      }
+    }
+
+    return { ok: false, error: error.message };
+  }
 
   // Files were written to Storage by uploadFile(); record the references.
   if (mediaPaths.length) {
