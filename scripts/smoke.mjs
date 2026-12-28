@@ -30,6 +30,14 @@ const CHECKS = [
   { name: "404", path: "/this-page-does-not-exist", expect: [404], contains: ["not here"] },
   { name: "admin gate", path: "/admin", expect: [200, 307, 302] },
   {
+    // The quotation builder is a money screen: signed out it must hand over to
+    // /login, never render. 200 is allowed only because a streamed shell keeps
+    // the status while the redirect payload rides inside the body.
+    name: "quote builder gate",
+    path: "/admin/requests/00000000-0000-0000-0000-000000000000/quote",
+    expect: [307, 302],
+  },
+  {
     name: "health is uncached",
     path: "/api/health",
     expect: [200],

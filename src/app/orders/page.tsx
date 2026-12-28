@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { Check, Download, Package, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { listOrders } from "@/lib/queries";
+import { listOrders, listPendingQuotes } from "@/lib/queries";
 import { Pager } from "@/components/pager";
+import { QuoteResponse } from "@/components/quote-response";
 import { formatDate, inr, statusLabel } from "@/lib/format";
 
 export const metadata = { title: "My orders" };
@@ -38,6 +39,7 @@ export default async function OrdersPage({
     customerId: profile.id,
     page: Number(sp.page ?? 1) || 1,
   });
+  const pendingQuotes = await listPendingQuotes(supabase, profile.id);
 
   return (
     <div className="container-page py-8">
@@ -54,6 +56,22 @@ export default async function OrdersPage({
           Start another request
         </Link>
       </header>
+
+      {pendingQuotes.length > 0 && (
+        <section className="mt-8" aria-labelledby="awaiting-quote">
+          <h2 id="awaiting-quote" className="text-lg text-ink">
+            Awaiting your answer
+          </h2>
+          <p className="mt-1 text-[11px] text-muted">
+            A quotation is a price for your custom request. Nothing starts until you accept it.
+          </p>
+          <div className="mt-3 space-y-3">
+            {pendingQuotes.map((quote) => (
+              <QuoteResponse key={quote.id} quote={quote} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {orders.length === 0 ? (
         <div className="mt-8">

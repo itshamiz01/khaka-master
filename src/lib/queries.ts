@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createPublicClient } from "./supabase/public";
 import type {
   AdminOverview,
+  PendingQuote,
+  QuoteVersion,
   Artisan,
   Category,
   CustomerRow,
@@ -612,7 +614,7 @@ export async function listQuotes(
   try {
     const { data, error, count } = await supabase
       .from("quotes")
-      .select("id,version,status,amount_paise,advance_paise,valid_until,created_at,request_id", {
+      .select("id,version,status,amount_paise,advance_paise,valid_until,created_at,request_id,order_id", {
         count: "exact",
       })
       .order("created_at", { ascending: false })
@@ -638,6 +640,8 @@ export async function listQuotes(
         const request = requestById.get(r.request_id as string);
         return {
           id: r.id as string,
+          request_id: (r.request_id as string) ?? null,
+          order_id: (r.order_id as string) ?? null,
           version: Number(r.version),
         status: String(r.status),
         amount_paise: Number(r.amount_paise),
@@ -734,5 +738,100 @@ export async function listCustomers(
         repeat: demoRows.filter((c) => c.order_count > 1).length,
       },
     };
+  }
+}
+
+/* ───────────────────────────── quotations ───────────────────────────── */
+
+/**
+ * Quotations waiting on this customer's answer.
+ *
+ * Read in two steps on purpose: the ids come from the customer's own requests, so
+ * the `in (…)` list can never widen past what they asked for, and the RLS policy on
+ * `quotes` (via `can_access_request`) is a second lock on the same door. Demo mode
+ * shows nothing here rather than fake buttons — a fake id would fail the reply.
+ */
+export async function listPendingQuotes(
+  supabase: SupabaseClient,
+  customerId: string,
+): Promise<PendingQuote[]> {
+  try {
+    const { data: requests, error } = await supabase
+      .from("custom_requests")
+      .select("id,title")
+      .eq("customer_id", customerId)
+      .limit(100);
+    if (error) throw error;
+
+    const titleById = new Map((requests ?? []).map((r) => [r.id as string, (r.title as string) ?? null]));
+    const ids = [...titleById.keys()];
+    if (ids.length === 0) return [];
+
+    const { data, error: quoteError } = await supabase
+      .from("quotes")
+      .select(
+        "id,version,status,amount_paise,advance_paise,shipping_paise,production_days,delivery_date,notes,valid_until,created_at,request_id",
+      )
+      .in("request_id", ids)
+      .eq("status", "sent")
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (quoteError) throw quoteError;
+
+    return (data ?? []).map((r) => ({
+      id: r.id as string,
+      request_id: r.request_id as string,
+      request_title: titleById.get(r.request_id as string) ?? null,
+      version: Number(r.version),
+      status: String(r.status),
+      amount_paise: Number(r.amount_paise),
+      advance_paise: Number(r.advance_paise),
+      shipping_paise: Number(r.shipping_paise),
+      production_days: Number(r.production_days),
+      delivery_date: (r.delivery_date as string) ?? null,
+      notes: (r.notes as string) ?? null,
+      valid_until: (r.valid_until as string) ?? null,
+      created_at: String(r.created_at),
+    }));
+  } catch (error) {
+    enterDemo();
+    log.warn("data.fallback", { source: "listPendingQuotes", err: errInfo(error) });
+    return [];
+  }
+}
+
+/** Every version of every quotation raised for one request, newest first. */
+export async function listQuotesForRequest(
+  supabase: SupabaseClient,
+  requestId: string,
+): Promise<QuoteVersion[]> {
+  try {
+    const { data, error } = await supabase
+      .from("quotes")
+      .select(
+        "id,version,status,amount_paise,advance_paise,shipping_paise,production_days,delivery_date,notes,valid_until,order_id,created_at",
+      )
+      .eq("request_id", requestId)
+      .order("version", { ascending: false });
+    if (error) throw error;
+
+    return (data ?? []).map((r) => ({
+      id: r.id as string,
+      version: Number(r.version),
+      status: String(r.status),
+      amount_paise: Number(r.amount_paise),
+      advance_paise: Number(r.advance_paise),
+      shipping_paise: Number(r.shipping_paise),
+      production_days: Number(r.production_days),
+      delivery_date: (r.delivery_date as string) ?? null,
+      notes: (r.notes as string) ?? null,
+      valid_until: (r.valid_until as string) ?? null,
+      order_id: (r.order_id as string) ?? null,
+      created_at: String(r.created_at),
+    }));
+  } catch (error) {
+    enterDemo();
+    log.warn("data.fallback", { source: "listQuotesForRequest", err: errInfo(error) });
+    return [];
   }
 }

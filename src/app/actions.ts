@@ -17,6 +17,12 @@ import {
   uuid,
 } from "@/lib/validate";
 import { isUniqueViolation, normaliseIdempotencyKey } from "@/lib/idempotency";
+import {
+  defaultAdvancePaise,
+  quoteTotals,
+  suggestDeliveryDate,
+  suggestValidUntil,
+} from "@/lib/quote";
 
 /* ─────────────────────────── auth ─────────────────────────── */
 
@@ -447,4 +453,287 @@ export async function togglePublishForm(formData: FormData) {
   const publish = String(formData.get("publish") ?? "") === "true";
   if (!id) return;
   await togglePublish(id, publish);
+}
+
+/* ───────────────────────── quotations (M2) ────────────────────────── */
+
+export type QuoteResult =
+  | { ok: true; quoteId: string; version: number }
+  | { ok: false; error: string };
+
+export type ActionResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Admin gate for actions. Pages use `requireAdmin()`, which redirects; an action
+ * must return an error instead of navigating, so the check is repeated here.
+ * RLS blocks these writes anyway (`quotes_manage`, `orders_manage` require admin),
+ * but a clear sentence beats "new row violates row-level security policy".
+ */
+async function adminOnly() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false as const, error: "Please sign in again." };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  const role = String(profile?.role ?? "customer");
+  if (!["admin", "staff", "artisan"].includes(role)) {
+    return { ok: false as const, error: "Only the atelier can do that." };
+  }
+  return { ok: true as const, supabase, user };
+}
+
+/**
+ * Creates a **draft** quotation. Drafts are invisible to the customer and to
+ * `respond_to_quote`; sending is a separate, deliberate step (below), so a typo
+ * never reaches a customer's screen.
+ *
+ * Version numbers are allocated per request and must be unique — the database
+ * enforces `unique (request_id, version)`. Two admins quoting the same request at
+ * the same moment would collide, so a 23505 retries once with the next number
+ * instead of failing.
+ */
+export async function saveQuote(formData: FormData): Promise<QuoteResult> {
+  const guard = await adminOnly();
+  if (!guard.ok) return guard;
+  const { supabase, user } = guard;
+
+  const verdict = await enforceRateLimit(`quote:${user.id}`, 60, 60 * 60);
+  if (!verdict.allowed) return { ok: false, error: rateLimitMessage(verdict.retryAfter) };
+
+  let requestId: string;
+  let artisanId: string;
+  let fields: {
+    amount_paise: number;
+    advance_paise: number;
+    shipping_paise: number;
+    production_days: number;
+    delivery_date: string;
+    valid_until: string;
+    notes: string | null;
+  };
+
+  try {
+    requestId = uuid(formData.get("request_id"), "Request");
+
+    const amount = rupeesToPaise(formData.get("amount"), "Design fee", { required: true }) ?? 0;
+    const shipping = rupeesToPaise(formData.get("shipping"), "Shipping") ?? 0;
+    if (amount <= 0) throw new ValidationError("A quotation needs a design fee.");
+
+    const rawAdvance = rupeesToPaise(formData.get("advance"), "Advance");
+    const advance = rawAdvance ?? defaultAdvancePaise(amount + shipping);
+
+    const totals = quoteTotals({ amountPaise: amount, shippingPaise: shipping, advancePaise: advance });
+    if (rawAdvance !== null && rawAdvance > totals.totalPaise) {
+      throw new ValidationError("The advance cannot be more than the total.");
+    }
+
+    const productionDays = integer(formData.get("production_days"), "Production time", {
+      min: 1,
+      max: 180,
+      fallback: 21,
+    });
+
+    fields = {
+      amount_paise: amount,
+      shipping_paise: shipping,
+      advance_paise: totals.advancePaise,
+      production_days: productionDays,
+      delivery_date:
+        futureDate(formData.get("delivery_date"), "Delivery date") ?? suggestDeliveryDate(productionDays),
+      valid_until: futureDate(formData.get("valid_until"), "Valid until") ?? suggestValidUntil(),
+      notes: text(formData.get("notes"), "Notes", { max: 1200 }) || null,
+    };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Please check the quotation and try again.") };
+  }
+
+  const { data: request } = await supabase
+    .from("custom_requests")
+    .select("id,artisan_id")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (!request) return { ok: false, error: "That request no longer exists." };
+  artisanId = String(request.artisan_id);
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { data: latest } = await supabase
+      .from("quotes")
+      .select("version")
+      .eq("request_id", requestId)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const version = Number(latest?.version ?? 0) + 1 + attempt;
+
+    const { data: created, error } = await supabase
+      .from("quotes")
+      .insert({ request_id: requestId, artisan_id: artisanId, version, status: "draft", ...fields })
+      .select("id")
+      .single();
+
+    if (!error && created) {
+      revalidatePath("/admin/quotes");
+      revalidatePath("/admin/requests");
+      revalidatePath(`/admin/requests/${requestId}/quote`);
+      return { ok: true, quoteId: String(created.id), version };
+    }
+
+    if (error && !isUniqueViolation(error)) return { ok: false, error: error.message };
+    // Unique violation on (request_id, version): someone else took that number.
+  }
+
+  return { ok: false, error: "Could not save the quotation — please try again." };
+}
+
+/**
+ * Sends a draft to the customer, and retires any earlier quotation that is still
+ * awaiting an answer (status `superseded`, with a pointer to the new one). The
+ * customer can only ever hold one live quotation per request.
+ */
+export async function sendQuote(rawQuoteId: string): Promise<ActionResult> {
+  const guard = await adminOnly();
+  if (!guard.ok) return guard;
+  const { supabase, user } = guard;
+
+  const verdict = await enforceRateLimit(`quote-send:${user.id}`, 60, 60 * 60);
+  if (!verdict.allowed) return { ok: false, error: rateLimitMessage(verdict.retryAfter) };
+
+  let quoteId: string;
+  try {
+    quoteId = uuid(rawQuoteId, "Quotation");
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Unknown quotation.") };
+  }
+
+  const { data: quote } = await supabase
+    .from("quotes")
+    .select("id,request_id,status")
+    .eq("id", quoteId)
+    .maybeSingle();
+
+  if (!quote) return { ok: false, error: "That quotation no longer exists." };
+  if (quote.status !== "draft") return { ok: false, error: "Only a draft can be sent." };
+
+  const { error: supersedeError } = await supabase
+    .from("quotes")
+    .update({ status: "superseded", superseded_by: quoteId })
+    .eq("request_id", quote.request_id)
+    .eq("status", "sent")
+    .neq("id", quoteId);
+  if (supersedeError) return { ok: false, error: supersedeError.message };
+
+  const { error } = await supabase.from("quotes").update({ status: "sent" }).eq("id", quoteId);
+  if (error) return { ok: false, error: error.message };
+
+  // The request is now "quoted" — what the admin inbox filters and reports on.
+  await supabase.from("custom_requests").update({ status: "quoted" }).eq("id", quote.request_id);
+
+  revalidatePath("/admin/quotes");
+  revalidatePath("/admin/requests");
+  revalidatePath("/orders");
+  revalidatePath(`/admin/requests/${quote.request_id}/quote`);
+  return { ok: true };
+}
+
+/**
+ * The customer's answer. All of the authority lives in `respond_to_quote`:
+ * it locks the quote, checks it is still awaiting an answer, checks the caller
+ * owns the request behind it, and expires a lapsed one. This action only
+ * translates the outcome into a sentence.
+ */
+export async function respondToQuote(
+  rawQuoteId: string,
+  accept: boolean,
+  reason?: string,
+): Promise<{ ok: true; status: string } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in to answer this quotation." };
+
+  const verdict = await enforceRateLimit(`quote-respond:${user.id}`, 30, 60 * 60);
+  if (!verdict.allowed) return { ok: false, error: rateLimitMessage(verdict.retryAfter) };
+
+  let quoteId: string;
+  try {
+    quoteId = uuid(rawQuoteId, "Quotation");
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Unknown quotation.") };
+  }
+
+  const note = reason ? String(reason).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 400) : null;
+
+  const { data, error } = await supabase.rpc("respond_to_quote", {
+    p_quote: quoteId,
+    p_accept: accept,
+    p_reason: note,
+  });
+
+  if (error) {
+    const message = error.message ?? "";
+    if (message.includes("not your quote")) return { ok: false, error: "That quotation is not yours." };
+    if (message.includes("not awaiting")) {
+      return { ok: false, error: "That quotation has already been answered." };
+    }
+    if (message.includes("not found")) return { ok: false, error: "That quotation no longer exists." };
+    return { ok: false, error: "We could not record your answer. Please try again." };
+  }
+
+  revalidatePath("/orders");
+  revalidatePath("/profile");
+  revalidatePath("/admin/quotes");
+  revalidatePath("/admin/requests");
+  return { ok: true, status: String(data ?? (accept ? "accepted" : "rejected")) };
+}
+
+/**
+ * Turns an accepted quotation into an order. The whole transition is one
+ * database function (`create_order_from_quote`, migration 0009): atomic, priced
+ * from the quote row rather than from this request, and idempotent — pressing the
+ * button twice returns the same order instead of making a second one.
+ */
+export async function createOrderFromQuote(
+  rawQuoteId: string,
+): Promise<{ ok: true; orderId: string } | { ok: false; error: string }> {
+  const guard = await adminOnly();
+  if (!guard.ok) return guard;
+  const { supabase, user } = guard;
+
+  const verdict = await enforceRateLimit(`order-create:${user.id}`, 60, 60 * 60);
+  if (!verdict.allowed) return { ok: false, error: rateLimitMessage(verdict.retryAfter) };
+
+  let quoteId: string;
+  try {
+    quoteId = uuid(rawQuoteId, "Quotation");
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Unknown quotation.") };
+  }
+
+  const { data, error } = await supabase.rpc("create_order_from_quote", { p_quote: quoteId });
+
+  if (error) {
+    const message = error.message ?? "";
+    if (message.includes("not accepted")) {
+      return { ok: false, error: "The customer has not accepted this quotation yet." };
+    }
+    if (message.includes("not found")) return { ok: false, error: "That quotation no longer exists." };
+    if (message.includes("admin")) return { ok: false, error: "Only the atelier can do that." };
+    return { ok: false, error: "Could not create the order. Please try again." };
+  }
+
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin/quotes");
+  revalidatePath("/admin/requests");
+  revalidatePath("/orders");
+  return { ok: true, orderId: String(data) };
 }

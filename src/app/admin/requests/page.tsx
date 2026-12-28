@@ -132,9 +132,12 @@ export default async function AdminRequests() {
                     WhatsApp customer
                   </a>
                 )}
-                <span className="rounded-full bg-sand px-2 py-1 text-[10px] uppercase tracking-wider text-muted">
-                  Quote builder · M2
-                </span>
+                <Link
+                  href={`/admin/requests/${request.id}/quote`}
+                  className="rounded-full bg-gold-wash px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-gold-dark transition hover:bg-gold hover:text-ink"
+                >
+                  {request.status === "submitted" ? "Build quotation" : "Review quotation"}
+                </Link>
               </div>
             </li>
           ))}
@@ -142,8 +145,12 @@ export default async function AdminRequests() {
       )}
 
       <p className="mt-6 text-xs text-muted">
-        Sending quotes, accepting payments and order tracking arrive in the next milestone — see{" "}
-        <Link href="/admin" className="underline underline-offset-4">the overview</Link>.
+        A quotation you send appears on the customer&apos;s orders screen with an accept or decline button. When
+        they accept, the quotation turns into an order — see{" "}
+        <Link href="/admin/quotes" className="underline underline-offset-4">
+          quotations
+        </Link>
+        .
       </p>
     </div>
   );

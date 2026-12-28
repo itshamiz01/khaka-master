@@ -106,6 +106,8 @@ export type OrderRow = {
 
 export type QuoteRow = {
   id: string;
+  request_id: string | null;
+  order_id: string | null;
   version: number;
   status: string;
   amount_paise: number;
@@ -114,6 +116,39 @@ export type QuoteRow = {
   created_at: string;
   request_title: string | null;
   customer_name: string | null;
+};
+
+/** A quotation as the customer sees it, before they answer. */
+export type PendingQuote = {
+  id: string;
+  request_id: string;
+  request_title: string | null;
+  version: number;
+  status: string;
+  amount_paise: number;
+  advance_paise: number;
+  shipping_paise: number;
+  production_days: number;
+  delivery_date: string | null;
+  notes: string | null;
+  valid_until: string | null;
+  created_at: string;
+};
+
+/** One row of a request's quotation history (admin builder). */
+export type QuoteVersion = {
+  id: string;
+  version: number;
+  status: string;
+  amount_paise: number;
+  advance_paise: number;
+  shipping_paise: number;
+  production_days: number;
+  delivery_date: string | null;
+  notes: string | null;
+  valid_until: string | null;
+  order_id: string | null;
+  created_at: string;
 };
 
 export type CustomerRow = {
