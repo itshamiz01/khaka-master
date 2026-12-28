@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { listOrders } from "@/lib/queries";
 import { formatDate, inr, statusLabel } from "@/lib/format";
 import { DataModeBanner } from "@/components/data-mode-banner";
+import { Pager } from "@/components/pager";
 
 export const metadata = { title: "Orders" };
 
@@ -22,9 +23,16 @@ const STATUS_TONE: Record<string, string> = {
   returned: "bg-wine/10 text-wine",
 };
 
-export default async function AdminOrdersPage() {
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { supabase } = await requireAdmin();
-  const orders = await listOrders(supabase);
+  const sp = await searchParams;
+  const { rows: orders, total, page, perPage } = await listOrders(supabase, {
+    page: Number(sp.page ?? 1) || 1,
+  });
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -38,7 +46,7 @@ export default async function AdminOrdersPage() {
           </p>
         </div>
         <span className="rounded-full border border-line bg-pearl px-3 py-1.5 text-[11px] text-muted">
-          {orders.length} {orders.length === 1 ? "order" : "orders"}
+          {total} {total === 1 ? "order" : "orders"}
         </span>
       </div>
 
@@ -119,6 +127,14 @@ export default async function AdminOrdersPage() {
           </table>
         </div>
       )}
+
+      <Pager
+        page={page}
+        perPage={perPage}
+        total={total}
+        pathname="/admin/orders"
+        searchParams={sp}
+      />
 
       <div className="mt-4 flex items-start gap-2 rounded-xl2 border border-gold/30 bg-gold-wash/60 px-4 py-3 text-[11px] leading-relaxed text-gold-dark">
         <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

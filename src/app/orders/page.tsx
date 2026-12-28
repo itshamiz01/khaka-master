@@ -4,6 +4,7 @@ import { Check, Download, Package, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { listOrders } from "@/lib/queries";
+import { Pager } from "@/components/pager";
 import { formatDate, inr, statusLabel } from "@/lib/format";
 
 export const metadata = { title: "My orders" };
@@ -22,12 +23,20 @@ const STAGE_LABEL: Record<string, string> = {
   delivered: "Delivered",
 };
 
-export default async function OrdersPage() {
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const sp = await searchParams;
   const profile = await getProfile();
   if (!profile) redirect("/login?next=/orders");
 
   const supabase = await createClient();
-  const orders = await listOrders(supabase, profile.id);
+  const { rows: orders, total, page, perPage } = await listOrders(supabase, {
+    customerId: profile.id,
+    page: Number(sp.page ?? 1) || 1,
+  });
 
   return (
     <div className="container-page py-8">
@@ -138,6 +147,13 @@ export default async function OrdersPage() {
           })}
         </ul>
       )}
+      <Pager
+        page={page}
+        perPage={perPage}
+        total={total}
+        pathname="/orders"
+        searchParams={sp}
+      />
     </div>
   );
 }

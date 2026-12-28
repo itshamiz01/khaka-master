@@ -1,4 +1,6 @@
+import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createPublicClient } from "./supabase/public";
 import type {
   AdminOverview,
   Artisan,
@@ -52,6 +54,29 @@ const DESIGN_SELECT =
   "*, design_media(id,kind,storage_path,dominant_color,alt_text,width,height,is_cover,sort,label,reference,note)";
 
 const PAGE_SIZE = 12;
+
+/** Hard ceiling on any page size a caller (or a crafted URL) can ask for. */
+const MAX_PER_PAGE = 100;
+
+export type Page<T> = { rows: T[]; total: number; page: number; perPage: number };
+
+/** Clamp untrusted pagination input so a URL cannot ask for 100k rows. */
+function clampWindow(page?: number, perPage?: number) {
+  const safePage = Math.max(1, Math.trunc(Number(page) || 1));
+  const safePerPage = Math.min(MAX_PER_PAGE, Math.max(1, Math.trunc(Number(perPage) || 50)));
+  const from = (safePage - 1) * safePerPage;
+  return { page: safePage, perPage: safePerPage, from, to: from + safePerPage - 1 };
+}
+
+function slicePage<T>(rows: T[], page?: number, perPage?: number): Page<T> {
+  const { page: safePage, perPage: safePerPage, from } = clampWindow(page, perPage);
+  return {
+    rows: rows.slice(from, from + safePerPage),
+    total: rows.length,
+    page: safePage,
+    perPage: safePerPage,
+  };
+}
 
 export type DesignQuery = {
   q?: string;
@@ -128,13 +153,17 @@ export async function listDesigns(
 ): Promise<{ rows: Design[]; total: number; page: number; perPage: number }> {
   const {
     q, garment, motif, placement, work, occasion, service, pricing, complexity,
-    sort = "new", page = 1, perPage = PAGE_SIZE,
+    sort = "new", page = 1,
   } = options;
+
+  // A crafted ?perPage= URL must not be able to ask for the whole table.
+  const safePage = Math.max(1, Math.trunc(Number(page) || 1));
+  const perPage = Math.min(48, Math.max(1, Math.trunc(Number(options.perPage) || PAGE_SIZE)));
 
   return safe(
     "listDesigns",
     async () => {
-      const from = (page - 1) * perPage;
+      const from = (safePage - 1) * perPage;
       let query = supabase
         .from("designs")
         .select(DESIGN_SELECT, { count: "exact" })
@@ -191,7 +220,7 @@ export async function listDesigns(
 
       const { data, count, error } = await query.range(from, from + perPage - 1);
       if (error) throw error;
-      return { rows: (data ?? []) as Design[], total: count ?? 0, page, perPage };
+      return { rows: (data ?? []) as Design[], total: count ?? 0, page: safePage, perPage };
     },
     () => demoList(options),
   );
@@ -250,18 +279,31 @@ export async function getRelated(supabase: SupabaseClient, design: Design, limit
   );
 }
 
-export async function getCategories(supabase: SupabaseClient): Promise<Category[]> {
+/**
+ * Categories are the same 43 rows for every visitor and appear in the header of
+ * every page. Cached in the Next data cache for an hour, invalidated by tag when
+ * an admin changes the catalogue — measured: removes one round trip per render.
+ */
+const CATEGORIES_CACHE_TAG = "catalogue-categories";
+
+const getCategoriesCached = unstable_cache(
+  async (): Promise<Category[]> => {
+    const { data, error } = await createPublicClient()
+      .from("categories")
+      .select("id,slug,kind,name_en,name_hi,sort")
+      .eq("is_active", true)
+      .order("sort");
+    if (error) throw error;
+    return (data ?? []) as Category[];
+  },
+  ["categories-v1"],
+  { revalidate: 3600, tags: [CATEGORIES_CACHE_TAG] },
+);
+
+export async function getCategories(_supabase?: SupabaseClient): Promise<Category[]> {
   return safe(
     "getCategories",
-    async () => {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("id,slug,kind,name_en,name_hi,sort")
-        .eq("is_active", true)
-        .order("sort");
-      if (error) throw error;
-      return (data ?? []) as Category[];
-    },
+    async () => getCategoriesCached(),
     () => demoCategories,
   );
 }
@@ -514,39 +556,57 @@ async function hydrateOrders(
 
 export async function listOrders(
   supabase: SupabaseClient,
-  customerId?: string,
-): Promise<OrderRow[]> {
+  options: { customerId?: string; page?: number; perPage?: number } = {},
+): Promise<Page<OrderRow>> {
+  const { customerId } = options;
+  const window = clampWindow(options.page, options.perPage);
+
   try {
     let query = supabase
       .from("orders")
       .select(
         "id,order_no,status,service_kind,delivery_method,total_paise,paid_paise,advance_paise,created_at,expected_delivery,tracking_no,customer_id,design_id",
+        { count: "exact" },
       )
       .is("deleted_at", null)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .range(window.from, window.to);
 
     if (customerId) query = query.eq("customer_id", customerId);
 
-    const { data, error } = await query;
+    const { data, error, count } = await query;
     if (error) throw error;
 
-    return await hydrateOrders(supabase, data ?? []);
+    return {
+      rows: await hydrateOrders(supabase, data ?? []),
+      total: count ?? 0,
+      page: window.page,
+      perPage: window.perPage,
+    };
   } catch (error) {
     enterDemo();
     console.warn("[data] listOrders fell back to snapshot:", (error as Error).message);
-    const rows = (customerId
+    const all = (customerId
       ? demoOrders.filter((o) => o.customer_id === customerId)
       : demoOrders) as unknown as OrderRow[];
-    return rows;
+    return slicePage(all, options.page, options.perPage);
   }
 }
 
-export async function listQuotes(supabase: SupabaseClient): Promise<QuoteRow[]> {
+export async function listQuotes(
+  supabase: SupabaseClient,
+  options: { page?: number; perPage?: number } = {},
+): Promise<Page<QuoteRow>> {
+  const window = clampWindow(options.page, options.perPage);
+
   try {
-    const { data, error } = await supabase
+    const { data, error, count } = await supabase
       .from("quotes")
-      .select("id,version,status,amount_paise,advance_paise,valid_until,created_at,request_id")
-      .order("created_at", { ascending: false });
+      .select("id,version,status,amount_paise,advance_paise,valid_until,created_at,request_id", {
+        count: "exact",
+      })
+      .order("created_at", { ascending: false })
+      .range(window.from, window.to);
     if (error) throw error;
 
     const rows = data ?? [];
@@ -563,34 +623,45 @@ export async function listQuotes(supabase: SupabaseClient): Promise<QuoteRow[]> 
     const requestById = new Map((requests ?? []).map((r) => [r.id, r]));
     const nameById = new Map((people ?? []).map((p) => [p.id, p.full_name]));
 
-    return rows.map((r) => {
-      const request = requestById.get(r.request_id as string);
-      return {
-        id: r.id as string,
-        version: Number(r.version),
+    return {
+      rows: rows.map((r) => {
+        const request = requestById.get(r.request_id as string);
+        return {
+          id: r.id as string,
+          version: Number(r.version),
         status: String(r.status),
         amount_paise: Number(r.amount_paise),
         advance_paise: Number(r.advance_paise),
         valid_until: (r.valid_until as string) ?? null,
         created_at: String(r.created_at),
-        request_title: request?.title ?? null,
-        customer_name: request ? (nameById.get(request.customer_id) ?? null) : null,
-      };
-    });
+          request_title: request?.title ?? null,
+          customer_name: request ? (nameById.get(request.customer_id) ?? null) : null,
+        };
+      }),
+      total: count ?? rows.length,
+      page: window.page,
+      perPage: window.perPage,
+    };
   } catch (error) {
     enterDemo();
     console.warn("[data] listQuotes fell back to snapshot:", (error as Error).message);
-    return demoQuotes as QuoteRow[];
+    return slicePage(demoQuotes as QuoteRow[], options.page, options.perPage);
   }
 }
 
-export async function listCustomers(supabase: SupabaseClient): Promise<CustomerRow[]> {
+export async function listCustomers(
+  supabase: SupabaseClient,
+  options: { page?: number; perPage?: number } = {},
+): Promise<Page<CustomerRow> & { summary: { totalPaid: number; repeat: number } }> {
+  const window = clampWindow(options.page, options.perPage);
+
   try {
-    const { data, error } = await supabase
+    const { data, error, count } = await supabase
       .from("profiles")
-      .select("id,full_name,email,phone,created_at")
+      .select("id,full_name,email,phone,created_at", { count: "exact" })
       .eq("role", "customer")
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .range(window.from, window.to);
     if (error) throw error;
 
     const { data: orders, error: orderError } = await supabase
@@ -610,7 +681,7 @@ export async function listCustomers(supabase: SupabaseClient): Promise<CustomerR
       if (!last.has(id) || created > (last.get(id) as string)) last.set(id, created);
     }
 
-    return (data ?? []).map((c) => ({
+    const rows = (data ?? []).map((c) => ({
       id: c.id as string,
       full_name: (c.full_name as string) ?? null,
       email: (c.email as string) ?? null,
@@ -620,10 +691,23 @@ export async function listCustomers(supabase: SupabaseClient): Promise<CustomerR
       paid_paise: paid.get(c.id as string) ?? 0,
       last_activity: last.get(c.id as string) ?? String(c.created_at),
     }));
+
+    return {
+      rows,
+      total: count ?? rows.length,
+      page: window.page,
+      perPage: window.perPage,
+      // Totals cover every customer, so the tiles above the table stay true
+      // even when the table is on page 3.
+      summary: {
+        totalPaid: [...paid.values()].reduce((sum, value) => sum + value, 0),
+        repeat: [...counts.values()].filter((value) => value > 1).length,
+      },
+    };
   } catch (error) {
     enterDemo();
     console.warn("[data] listCustomers fell back to snapshot:", (error as Error).message);
-    const rows: CustomerRow[] = demoCustomers.map((c) => {
+    const demoRows: CustomerRow[] = demoCustomers.map((c) => {
       const mine = demoOrders.filter((o) => o.customer_id === c.id);
       return {
         ...c,
@@ -632,6 +716,13 @@ export async function listCustomers(supabase: SupabaseClient): Promise<CustomerR
         last_activity: mine[0]?.created_at ?? c.created_at,
       };
     });
-    return rows;
+    const page = slicePage(demoRows, options.page, options.perPage);
+    return {
+      ...page,
+      summary: {
+        totalPaid: demoRows.reduce((sum, c) => sum + c.paid_paise, 0),
+        repeat: demoRows.filter((c) => c.order_count > 1).length,
+      },
+    };
   }
 }

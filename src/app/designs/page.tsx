@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Suspense } from "react";
+import { DesignSearch } from "@/components/design-search";
+import { SlidersHorizontal, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCategories, listDesigns } from "@/lib/queries";
 import { DesignCard } from "@/components/design-card";
@@ -112,25 +114,9 @@ export default async function DesignsPage({ searchParams }: { searchParams: Sear
         </header>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <form action="/designs" className="relative w-full sm:max-w-sm">
-            {Object.entries(current).map(([key, value]) =>
-              value && !["q", "page"].includes(key) ? (
-                <input key={key} type="hidden" name={key} value={value} />
-              ) : null,
-            )}
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <input
-              type="search"
-              name="q"
-              defaultValue={sp.q ?? ""}
-              placeholder="Search design number, style, occasion…"
-              aria-label="Search designs"
-              className="field pl-10"
-            />
-          </form>
+          <Suspense fallback={<div className="field h-[42px] w-full animate-pulse sm:max-w-sm" />}>
+            <DesignSearch initialValue={sp.q ?? ""} />
+          </Suspense>
 
           <nav aria-label="Sort" className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             <SlidersHorizontal className="mr-1 hidden h-4 w-4 text-muted sm:block" aria-hidden />

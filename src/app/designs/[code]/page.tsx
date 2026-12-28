@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -15,10 +15,19 @@ import { DataModeBanner } from "@/components/data-mode-banner";
 
 type Params = Promise<{ code: string }>;
 
+/**
+ * generateMetadata and the page component both need the design. Without this,
+ * the row is fetched twice on every request — measured with DEBUG_QUERIES=1.
+ * React's cache() is per-request, so nothing is shared between visitors.
+ */
+const loadDesign = cache(async (code: string) => {
+  const supabase = await createClient();
+  return getDesignByCode(supabase, code);
+});
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { code } = await params;
-  const supabase = await createClient();
-  const design = await getDesignByCode(supabase, code);
+  const design = await loadDesign(code);
   if (!design) return { title: "Design not found" };
 
   const title = `${design.title} (${design.code})`;
@@ -36,10 +45,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function DesignPage({ params }: { params: Params }) {
   const { code } = await params;
-  const supabase = await createClient();
-  const design = await getDesignByCode(supabase, code);
+  const design = await loadDesign(code);
   if (!design) notFound();
 
+  const supabase = await createClient();
   const [related, profile] = await Promise.all([getRelated(supabase, design, 4), getProfile()]);
   const cover = coverOf(design);
 

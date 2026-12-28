@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FileText, Wallet } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { listQuotes } from "@/lib/queries";
+import { Pager } from "@/components/pager";
 import { formatDate, inr, statusLabel } from "@/lib/format";
 import { DataModeBanner } from "@/components/data-mode-banner";
 
@@ -16,9 +17,16 @@ const TONE: Record<string, string> = {
   superseded: "bg-sand text-muted",
 };
 
-export default async function AdminQuotesPage() {
+export default async function AdminQuotesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { supabase } = await requireAdmin();
-  const quotes = await listQuotes(supabase);
+  const sp = await searchParams;
+  const { rows: quotes, total, page, perPage } = await listQuotes(supabase, {
+    page: Number(sp.page ?? 1) || 1,
+  });
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -32,7 +40,7 @@ export default async function AdminQuotesPage() {
           </p>
         </div>
         <span className="rounded-full border border-line bg-pearl px-3 py-1.5 text-[11px] text-muted">
-          {quotes.length} {quotes.length === 1 ? "quotation" : "quotations"}
+          {total} {total === 1 ? "quotation" : "quotations"}
         </span>
       </div>
 
@@ -86,6 +94,8 @@ export default async function AdminQuotesPage() {
           ))}
         </div>
       )}
+
+      <Pager page={page} perPage={perPage} total={total} pathname="/admin/quotes" searchParams={sp} />
 
       <p className="mt-4 rounded-xl2 border border-gold/30 bg-gold-wash/60 px-4 py-3 text-[11px] leading-relaxed text-gold-dark">
         Sending, accepting and revising a quotation are M2 features. The versioning rules they must

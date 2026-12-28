@@ -10,7 +10,13 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 420, 640, 900, 1200],
+    // Catalogue images are immutable content — a re-crop gets a new path.
+    // The default is 60 seconds, which re-optimises the same file constantly.
+    minimumCacheTTL: 2678400, // 31 days
   },
+  // Next compresses text responses by default (gzip); Vercel upgrades that to
+  // brotli at the edge. Stated explicitly so nobody "optimises" it away.
+  compress: true,
 };
 
 export default nextConfig;

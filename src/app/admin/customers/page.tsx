@@ -1,16 +1,25 @@
 import { Users } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { listCustomers } from "@/lib/queries";
+import { Pager } from "@/components/pager";
 import { formatDate, inr, shortDate } from "@/lib/format";
 
 export const metadata = { title: "Customers" };
 
-export default async function AdminCustomersPage() {
+export default async function AdminCustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { supabase } = await requireAdmin();
-  const customers = await listCustomers(supabase);
+  const sp = await searchParams;
+  const { rows: customers, total, page, perPage, summary } = await listCustomers(supabase, {
+    page: Number(sp.page ?? 1) || 1,
+  });
 
-  const totalPaid = customers.reduce((sum, c) => sum + c.paid_paise, 0);
-  const repeat = customers.filter((c) => c.order_count > 1).length;
+  // Totals come from every customer, not just this page — see listCustomers.
+  const totalPaid = summary.totalPaid;
+  const repeat = summary.repeat;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -23,7 +32,7 @@ export default async function AdminCustomersPage() {
         </div>
         <div className="flex gap-2 text-[11px]">
           <span className="rounded-full border border-line bg-pearl px-3 py-1.5 text-muted">
-            {customers.length} total
+            {total} total
           </span>
           <span className="rounded-full border border-line bg-pearl px-3 py-1.5 text-muted">
             {repeat} repeat
@@ -104,6 +113,13 @@ export default async function AdminCustomersPage() {
         Row-level privacy: a customer can only read their own profile, orders and files — enforced in
         Postgres, not in the UI. Search by phone, tags and the 360° timeline follow in M2.
       </p>
+      <Pager
+        page={page}
+        perPage={perPage}
+        total={total}
+        pathname="/admin/customers"
+        searchParams={sp}
+      />
     </div>
   );
 }
