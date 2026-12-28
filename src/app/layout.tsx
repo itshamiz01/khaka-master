@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { HideOnAdmin } from "@/components/site-chrome";
+import { ServiceWorkerRegistrar } from "@/components/service-worker";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -30,6 +31,27 @@ export const metadata: Metadata = {
     siteName: "Khaka Master",
   },
   robots: { index: true, follow: true },
+  // iOS ignores the manifest for the home-screen icon and the status bar, so it gets
+  // its own tags. Without `apple-mobile-web-app-capable` a saved icon reopens in
+  // Safari with the browser chrome, which is exactly what an installed app should not do.
+  applicationName: "Khaka Master",
+  appleWebApp: {
+    capable: true,
+    title: "Khaka",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  formatDetection: { telephone: false },
+  // Older iOS releases only honour the Apple-prefixed capability flag; Next emits the
+  // standard `mobile-web-app-capable` for newer ones. Ship both, harmlessly.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
@@ -58,6 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteFooter />
           <BottomNav />
         </HideOnAdmin>
+        <ServiceWorkerRegistrar />
         {/* Item 32: real field p75 for LCP/INP/CLS and page views, straight from
             visitors' browsers. Both are first-party, cookieless and skip admin. */}
         <SpeedInsights />

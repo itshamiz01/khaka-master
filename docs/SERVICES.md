@@ -117,3 +117,31 @@ unset the button is replaced by "WhatsApp is not configured", never a dead link.
 4. Enquiry contact fields exist in the schema but the form fills them from the account; add
    explicit name/mobile/email inputs if enquiries should be accepted while signed out.
 5. Payments/delivery UI (M3) still unwired — quotations are issued, not paid online.
+
+## Installing it as an app
+
+`/install` is the shareable installation page (the link to send a customer). It is a PWA,
+not a store listing:
+
+* `src/app/manifest.ts` — PNG icons at 192 and 512 (plus a maskable 512 padded into the
+  launcher's safe zone), `start_url`/`scope` `/`, standalone display, three shortcuts
+  (Designs, Calculator, Orders), `lang: en-IN`.
+* `public/icons/*` — rendered from the brand mark (ivory field, gold hairline, serif K).
+* `public/sw.js` — conservative worker: **navigations are never cached** (every screen is
+  authenticated; a cached "My orders" page on a shared phone is a data leak), only
+  `/_next/static`, `/icons` and `/catalogue` are cached, and a failure falls back to
+  `public/offline.html`. Registered in production only.
+* `src/app/layout.tsx` — `appleWebApp` + `apple-mobile-web-app-capable` for iOS, which
+  ignores the manifest for the icon and the status bar.
+* `src/components/install-app.tsx` — the real install button via `beforeinstallprompt` on
+  Android/Chrome, share and copy-link for sending it on, and per-platform instructions
+  because iOS has no install API at all (Share → Add to Home Screen).
+
+Verified by serving the build: `/install` 200, manifest contains all three icons and the
+shortcuts, `/sw.js` served as `application/javascript`, `/offline.html` and all four PNGs
+200, and the head carries `mobile-web-app-capable`, `apple-mobile-web-app-*`,
+`apple-touch-icon` and `rel="manifest"`.
+
+What is **not** verified here: the actual install prompt and the home-screen launch, which
+need a real browser on a phone (the sandbox has none). Everything the platform checks —
+manifest fields, icon sizes, HTTPS, scope — is in place.

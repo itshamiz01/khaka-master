@@ -34,6 +34,7 @@ export function SiteFooter() {
             <li><Link className="hover:text-ink" href="/request">Custom order</Link></li>
             <li><Link className="hover:text-ink" href="/account">Track order</Link></li>
             <li><Link className="hover:text-ink" href="/login">Sign in</Link></li>
+            <li><Link className="hover:text-ink" href="/install">Get the app</Link></li>
           </ul>
         </nav>
 
