@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { errInfo, log } from "@/lib/log";
 
 export type RateLimitVerdict = { allowed: boolean; retryAfter: number };
 
@@ -30,10 +31,9 @@ export async function enforceRateLimit(
     if (!row) return { allowed: true, retryAfter: 0 };
     return { allowed: Boolean(row.allowed), retryAfter: Number(row.retry_after) || 0 };
   } catch (error) {
-    console.warn(
-      "[rate-limit] check skipped:",
-      (error as Error).message?.slice(0, 160) ?? "unknown error",
-    );
+    // Failing open is a decision, not an accident — say so, at warn level,
+    // with enough detail to notice the database is in trouble.
+    log.warn("rate_limit.skipped", { key: key.split(":")[0], err: errInfo(error) });
     return { allowed: true, retryAfter: 0 };
   }
 }

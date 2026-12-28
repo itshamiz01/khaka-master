@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { AUTH_COOKIE_OPTIONS } from "@/lib/auth-cookies";
+import { supabaseFetch } from "@/lib/fetch-timeout";
 
 type CookieBatch = { name: string; value: string; options?: CookieOptions }[];
 
@@ -21,6 +22,8 @@ export async function createClient() {
 
   const client = createServerClient(url, key, {
     cookieOptions: AUTH_COOKIE_OPTIONS,
+    // Every query gets a deadline and, for reads, a bounded retry (item 29).
+    global: { fetch: supabaseFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();

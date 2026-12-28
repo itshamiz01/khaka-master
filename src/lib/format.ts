@@ -29,9 +29,20 @@ export function leadTime(days: number | null | undefined): string {
   return `${Math.round(days / 7)} weeks`;
 }
 
-export function formatDate(value: string | Date | null | undefined): string {
-  if (!value) return "—";
+/**
+ * A date we cannot parse must render as a dash, not throw. `Intl.format` raises a
+ * RangeError on an invalid Date, and a RangeError inside a server component takes
+ * the whole page down — one bad row should never do that.
+ */
+function safeDate(value: string | Date | null | undefined): Date | null {
+  if (!value) return null;
   const d = typeof value === "string" ? new Date(value) : value;
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function formatDate(value: string | Date | null | undefined): string {
+  const d = safeDate(value);
+  if (!d) return "—";
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
@@ -48,8 +59,8 @@ export function titleCase(slug: string | null | undefined): string {
 }
 
 export function shortDate(value: string | Date | null | undefined): string {
-  if (!value) return "—";
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d = safeDate(value);
+  if (!d) return "—";
   return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(d);
 }
 

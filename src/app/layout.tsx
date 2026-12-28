@@ -11,6 +11,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BottomNav } from "@/components/bottom-nav";
 import { HideOnAdmin } from "@/components/site-chrome";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
@@ -56,6 +58,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteFooter />
           <BottomNav />
         </HideOnAdmin>
+        {/* Item 32: real field p75 for LCP/INP/CLS and page views, straight from
+            visitors' browsers. Both are first-party, cookieless and skip admin. */}
+        <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   );

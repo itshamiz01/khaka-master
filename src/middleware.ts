@@ -4,14 +4,19 @@ type CookieBatch = { name: string; value: string; options?: CookieOptions }[];
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE_OPTIONS } from "@/lib/auth-cookies";
 import { checkRateLimitEdge } from "@/lib/rate-limit-edge";
+import { log, requestIdFrom } from "@/lib/log";
 
 /**
- * Two jobs, in this order:
- *   1. Throttle abusive traffic and answer with a real 429 + Retry-After.
- *   2. Refresh the Supabase session and keep /admin behind a login.
+ * Three jobs, in this order:
+ *   1. Stamp a request id so every log line from this request can be joined up.
+ *   2. Throttle abusive traffic and answer with a real 429 + Retry-After.
+ *   3. Refresh the Supabase session and keep /admin behind a login.
  *
  * Role checks (admin vs customer) also happen server-side in the admin layout —
  * this is the cheap gate, not the only one.
+ *
+ * The id is forwarded on the *request* as well as the response, so a server
+ * action's log line carries the same `rid` as the page view that triggered it.
  */
 
 type Rule = { name: string; limit: number; window: number };
@@ -73,9 +78,13 @@ function tooManyRequests(rule: Rule, retryAfter: number): NextResponse {
   });
 }
 
-export async function middleware(request: NextRequest) {
+async function handle(request: NextRequest, requestHeaders: Headers) {
   const { pathname, searchParams } = request.nextUrl;
   const ip = clientIp(request);
+
+  // The health probe answers from the database only — no session refresh, no
+  // rate-limit round trip. A monitor should cost one query, not three.
+  if (pathname === "/api/health") return NextResponse.next({ request: { headers: requestHeaders } });
 
   // ---- 1. Rate limiting -------------------------------------------------
   const rule = ruleFor(request.method.toUpperCase(), pathname, searchParams.get("q"));
@@ -86,7 +95,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // ---- 2. Session refresh + /admin gate ---------------------------------
-  let response = NextResponse.next({ request });
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -99,7 +108,7 @@ export async function middleware(request: NextRequest) {
         },
         setAll(cookiesToSet: CookieBatch) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = NextResponse.next({ request: { headers: requestHeaders } });
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, { ...AUTH_COOKIE_OPTIONS, ...options }),
           );
@@ -118,6 +127,46 @@ export async function middleware(request: NextRequest) {
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
+
+  return response;
+}
+
+/**
+ * One JSON line per request. Deliberately no IP address and no query string:
+ * a search term is somebody's intent, and it is not our business to keep it.
+ */
+export async function middleware(request: NextRequest) {
+  const started = Date.now();
+  const rid = requestIdFrom(request.headers);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-request-id", rid);
+
+  // What the middleware *decided*, never a fake HTTP status: `NextResponse.next()`
+  // reports 200 even when the page it forwards to will answer 404 or 500. The real
+  // status belongs to the platform's own request log; inventing one here would
+  // quietly poison any error rate computed from these lines.
+  let decision: "pass" | "redirect" | "throttled" | "error" = "pass";
+  let response: NextResponse;
+  try {
+    response = await handle(request, requestHeaders);
+    if (response.status === 429) decision = "throttled";
+    else if (response.status >= 300 && response.status < 400) decision = "redirect";
+  } catch (error) {
+    // Never let middleware take the site down: a broken auth refresh should
+    // still serve the page, and the failure must be visible in the logs.
+    log.error("middleware.failed", { rid, path: request.nextUrl.pathname, err: String(error) });
+    response = NextResponse.next({ request: { headers: requestHeaders } });
+    decision = "error";
+  }
+
+  response.headers.set("x-request-id", rid);
+  log.info("request", {
+    rid,
+    method: request.method,
+    path: request.nextUrl.pathname,
+    decision,
+    ms: Date.now() - started,
+  });
 
   return response;
 }

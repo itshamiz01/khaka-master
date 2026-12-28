@@ -1,0 +1,84 @@
+name: Production health monitor
+
+# Item 32's alert channel, without buying a monitoring service.
+#
+# Every 15 minutes this asks production one question: is /api/health 200? If it
+# answers 503 (database unreachable) or does not answer at all, an issue opens in
+# this repository — which emails the owner — and it is closed automatically when
+# the site recovers. An issue is a worse dashboard than Grafana and a much better
+# one than silence.
+#
+# Cost: free on a public repository; 96 requests a day against one indexed query.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: health-monitor
+  cancel-in-progress: false
+
+env:
+  TARGET: https://khaka-master.vercel.app
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Probe /api/health
+        id: probe
+        run: |
+          set +e
+          body=$(curl -sS --max-time 20 -w '\n%{http_code}' "$TARGET/api/health")
+          code=$(printf '%s' "$body" | tail -1)
+          json=$(printf '%s' "$body" | sed '$d')
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Health probe"
+            echo "- status: \`$code\`"
+            echo "- body: \`$json\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$code" != "200" ]; then
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Health check returned $code"
+          else
+            echo "healthy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open an issue when unhealthy
+        if: steps.probe.outputs.healthy == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The label must exist before an issue can carry it.
+          gh label create outage --repo "$GITHUB_REPOSITORY" --color B60205 \
+            --description "Production health check failing" 2>/dev/null || true
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --label outage --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" \
+              --body "Still unhealthy at $(date -u +%FT%TZ) — status \`${{ steps.probe.outputs.code }}\`."
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "Production health check failing" \
+              --label outage \
+              --body "$(printf 'Production answered `%s` from %s/api/health at %s.\n\nA 503 means the app is up but cannot reach its database. Nothing answered at all means the deployment is down.\n\nFirst moves:\n1. \`curl -s https://khaka-master.vercel.app/api/health | jq\` — confirm by hand.\n2. Supabase dashboard → project health. A paused free-tier project looks exactly like this.\n3. If the deployment itself is broken, roll back: Vercel → Deployments → previous READY → Promote to Production.\n\nThis issue closes itself when the probe recovers.' "${{ steps.probe.outputs.code }}" "$TARGET" "$(date -u +%FT%TZ)")"
+          fi
+
+      - name: Close the issue when healthy again
+        if: steps.probe.outputs.healthy == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --label outage --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" \
+              --comment "Recovered — /api/health returned 200 at $(date -u +%FT%TZ)."
+          fi

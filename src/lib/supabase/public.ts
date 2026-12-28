@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { supabaseFetch } from "@/lib/fetch-timeout";
 
 /**
  * Anon, cookie-free Supabase client for data that is identical for every visitor
@@ -21,7 +22,7 @@ export function createPublicClient() {
 
   const client = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { headers: { "x-khaka-client": "public-cache" } },
+    global: { fetch: supabaseFetch, headers: { "x-khaka-client": "public-cache" } },
   });
 
   if (process.env.DEBUG_QUERIES === "1") {

@@ -10,6 +10,8 @@ import type {
   OrderRow,
   QuoteRow,
 } from "./types";
+import { errInfo, log } from "./log";
+import { clampWindow } from "./paging";
 import {
   demoArtisan,
   demoCategories,
@@ -45,7 +47,7 @@ async function safe<T>(label: string, run: () => Promise<T>, fallback: () => T):
     return await run();
   } catch (error) {
     demoMode = true;
-    console.warn(`[data] ${label} fell back to snapshot:`, (error as Error).message);
+    log.warn("data.fallback", { source: label, err: errInfo(error) });
     return fallback();
   }
 }
@@ -55,19 +57,10 @@ const DESIGN_SELECT =
 
 const PAGE_SIZE = 12;
 
-/** Hard ceiling on any page size a caller (or a crafted URL) can ask for. */
-const MAX_PER_PAGE = 100;
 
 export type Page<T> = { rows: T[]; total: number; page: number; perPage: number };
 
 /** Clamp untrusted pagination input so a URL cannot ask for 100k rows. */
-function clampWindow(page?: number, perPage?: number) {
-  const safePage = Math.max(1, Math.trunc(Number(page) || 1));
-  const safePerPage = Math.min(MAX_PER_PAGE, Math.max(1, Math.trunc(Number(perPage) || 50)));
-  const from = (safePage - 1) * safePerPage;
-  return { page: safePage, perPage: safePerPage, from, to: from + safePerPage - 1 };
-}
-
 function slicePage<T>(rows: T[], page?: number, perPage?: number): Page<T> {
   const { page: safePage, perPage: safePerPage, from } = clampWindow(page, perPage);
   return {
@@ -499,7 +492,7 @@ export async function getAdminOverview(supabase: SupabaseClient): Promise<AdminO
     };
   } catch (error) {
     enterDemo();
-    console.warn("[data] getAdminOverview fell back to snapshot:", (error as Error).message);
+    log.warn("data.fallback", { source: "getAdminOverview", err: errInfo(error) });
     return demoOverview();
   }
 }
@@ -585,7 +578,7 @@ export async function listOrders(
     };
   } catch (error) {
     enterDemo();
-    console.warn("[data] listOrders fell back to snapshot:", (error as Error).message);
+    log.warn("data.fallback", { source: "listOrders", err: errInfo(error) });
     const all = (customerId
       ? demoOrders.filter((o) => o.customer_id === customerId)
       : demoOrders) as unknown as OrderRow[];
@@ -644,7 +637,7 @@ export async function listQuotes(
     };
   } catch (error) {
     enterDemo();
-    console.warn("[data] listQuotes fell back to snapshot:", (error as Error).message);
+    log.warn("data.fallback", { source: "listQuotes", err: errInfo(error) });
     return slicePage(demoQuotes as QuoteRow[], options.page, options.perPage);
   }
 }
@@ -706,7 +699,7 @@ export async function listCustomers(
     };
   } catch (error) {
     enterDemo();
-    console.warn("[data] listCustomers fell back to snapshot:", (error as Error).message);
+    log.warn("data.fallback", { source: "listCustomers", err: errInfo(error) });
     const demoRows: CustomerRow[] = demoCustomers.map((c) => {
       const mine = demoOrders.filter((o) => o.customer_id === c.id);
       return {

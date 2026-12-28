@@ -96,7 +96,11 @@ export function integer(
   options: { min?: number; max?: number; fallback?: number } = {},
 ): number {
   const { min = 1, max = 10_000, fallback } = options;
-  const cleaned = String(raw ?? "").replace(/[^\d-]/g, "");
+  const rawText = String(raw ?? "").trim();
+  // "4.5" used to be stripped to "45" — a silent tenfold error on a quantity.
+  // Commas stay welcome (they are grouping in "1,200"); a decimal point does not.
+  if (/\d\.\d|^\.\d/.test(rawText)) fail(`${label} must be a whole number.`);
+  const cleaned = rawText.replace(/[^\d-]/g, "");
   if (!cleaned) {
     if (fallback !== undefined) return fallback;
     return fail(`${label} is required.`) as never;
