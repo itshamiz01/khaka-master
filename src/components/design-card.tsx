@@ -4,10 +4,12 @@ import { Clock, Sparkles } from "lucide-react";
 import type { Design } from "@/lib/types";
 import { coverOf, mediaUrl, placeholderTint } from "@/lib/media";
 import { inr, inrRange, leadTime } from "@/lib/format";
+import { khakaSetOf, setSizeLabel } from "@/lib/khaka";
 
 export function DesignCard({ design, priority = false }: { design: Design; priority?: boolean }) {
   const cover = coverOf(design);
   const href = `/designs/${design.code}`;
+  const set = khakaSetOf(design);
 
   return (
     <article className="group relative animate-fade-up">
@@ -62,7 +64,7 @@ export function DesignCard({ design, priority = false }: { design: Design; prior
             <p className="text-sm font-medium text-graphite">
               {inr(design.fixed_price_paise)}
               <span className="ml-1 text-[10px] font-normal uppercase tracking-wide text-emerald">
-                fixed
+                complete set
               </span>
             </p>
           ) : (
@@ -76,6 +78,7 @@ export function DesignCard({ design, priority = false }: { design: Design; prior
             {design.work_type && <span className="text-line">•</span>}
             {design.work_type && <span className="capitalize">{design.work_type} work</span>}
           </p>
+          {set.showPatterns && <p className="text-[11px] text-gold-dark">{setSizeLabel(set.count)}</p>}
         </div>
       </Link>
     </article>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getCategories } from "@/lib/queries";
+import { getCategories, getDesignByCode, getRateCard } from "@/lib/queries";
 import { getProfile } from "@/lib/auth";
 import { RequestForm } from "./request-form";
 
@@ -14,11 +14,30 @@ export const metadata = {
 export default async function RequestPage({
   searchParams,
 }: {
-  searchParams: Promise<{ design?: string; service?: string }>;
+  searchParams: Promise<{
+    design?: string;
+    service?: string;
+    garment?: string;
+    paper?: string;
+    pinning?: string;
+    artwork?: string;
+    qty?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const [profile, supabase] = await Promise.all([getProfile(), createClient()]);
-  const categories = await getCategories(supabase);
+  const [categories, card] = await Promise.all([getCategories(supabase), getRateCard(supabase)]);
+
+  // Two ways in: from a design page (buying the complete set) or from the
+  // calculator (custom work, already itemised). Both arrive with their choices
+  // attached so the customer never re-enters what they just picked.
+  const design = sp.design ? await getDesignByCode(supabase, sp.design) : null;
+
+  const garment = card.garments.find((g) => g.code === sp.garment) ?? null;
+  const paper = card.papers.find((p) => p.code === sp.paper) ?? null;
+  const pinning = card.pinning.find((p) => p.code === sp.pinning) ?? null;
+  const artwork = sp.artwork === "1";
+  const quantity = Math.min(500, Math.max(1, Number(sp.qty ?? 0) || 1));
 
   return (
     <div className="container-page py-10">
@@ -37,8 +56,42 @@ export default async function RequestPage({
       {profile ? (
         <RequestForm
           categories={categories.map((c) => ({ slug: c.slug, name: c.name_en, kind: c.kind }))}
-          presetDesign={sp.design}
+          preset={
+            design
+              ? {
+                  id: design.id,
+                  code: design.code,
+                  title: design.title,
+                  pricePaise:
+                    design.pricing_mode === "fixed" && design.fixed_price_paise
+                      ? design.fixed_price_paise
+                      : null,
+                  patternCount: design.patterns_verified
+                    ? (design.design_media ?? []).filter((m) => m.kind === "pattern").length
+                    : 0,
+                }
+              : undefined
+          }
+          estimate={
+            garment && paper && pinning
+              ? {
+                  garment: garment.code,
+                  garmentLabel: garment.label_en,
+                  paper: paper.code,
+                  paperLabel: paper.label_en,
+                  pinning: pinning.code,
+                  pinningLabel: pinning.label_en,
+                  artwork,
+                  artworkLabel: artwork ? (card.artwork[0]?.label_en ?? "Custom artwork") : null,
+                  quantity,
+                  perPiecePaise:
+                    garment.price_paise + paper.price_paise + pinning.price_paise +
+                    (artwork ? (card.artwork[0]?.price_paise ?? 0) : 0),
+                }
+              : undefined
+          }
           presetService={sp.service === "digital" || sp.service === "physical" ? sp.service : undefined}
+          serviceSlug={sp.service === "digital" || sp.service === "physical" ? undefined : sp.service}
         />
       ) : (
         <div className="mt-8 max-w-xl rounded-xl2 border border-gold/30 bg-gold-wash/60 p-6 sm:p-8">

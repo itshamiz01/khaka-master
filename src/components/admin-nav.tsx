@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Package,
   Settings,
+  Sparkles,
   Users,
   Wallet,
 } from "lucide-react";
@@ -30,6 +31,8 @@ const MAIN: Item[] = [
   { href: "/admin/quotes", label: "Quotations", icon: Wallet },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/designs", label: "Design gallery", icon: ImageIcon },
+  { href: "/admin/services", label: "Services", icon: Sparkles },
+  { href: "/admin/rate-card", label: "Rate card", icon: IndianRupee },
 ];
 
 const SOON: Item[] = [

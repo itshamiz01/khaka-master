@@ -114,6 +114,38 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ── The studio: custom services (Model B) ─────────────── */}
+      <section className="container-page py-12">
+        <div className="rounded-xl2 border border-line bg-pearl p-6 sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-[54ch]">
+              <p className="eyebrow">The studio</p>
+              <h2 className="mt-2 font-display text-2xl text-ink sm:text-3xl">
+                Custom khaka work, priced in the open
+              </h2>
+              <p className="mt-2 text-[13px] leading-relaxed text-graphite">
+                Vector CAD khaka, hand-drawn khaka, micro-perforated master pinning and heavy butter or
+                canvas paper — for boutiques, karigars and studios. Pick the garment, paper and pinning to
+                see an estimate instantly.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href="/services" className="btn-primary text-xs">
+                See the services
+              </Link>
+              <Link href="/calculator" className="btn-ghost text-xs">
+                Rate calculator
+              </Link>
+            </div>
+          </div>
+          <p className="mt-4 max-w-[70ch] text-[11px] leading-relaxed text-muted">
+            Two different purchases: a ready-made design above is one price (₹200–₹500) for the finished
+            design and its complete khaka set. Custom studio work is priced per piece from the rate
+            calculator and confirmed by written quotation.
+          </p>
+        </div>
+      </section>
+
       {/* ── Collections ──────────────────────────────────────── */}
       <section className="container-page py-14">
         <div className="flex flex-wrap items-end justify-between gap-3">

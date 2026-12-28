@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { Inbox } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { formatDate, inrRange, titleCase } from "@/lib/format";
+import { formatDate, inr, inrRange, titleCase } from "@/lib/format";
 
 export const metadata = { title: "Requests" };
 
@@ -22,7 +22,7 @@ export default async function AdminRequests() {
   const { data, error } = await supabase
     .from("custom_requests")
     .select(
-      "id,title,garment_type,fabric,colour,quantity,status,budget_min_paise,budget_max_paise,deadline,notes,created_at," +
+      "id,title,garment_type,fabric,colour,quantity,status,budget_min_paise,budget_max_paise,deadline,notes,created_at,paper_grade,pinning,custom_artwork,estimate_paise,per_piece_paise,service_slug," +
         "profiles!custom_requests_customer_id_fkey(full_name,phone,email)," +
         "request_media(id,kind,storage_path)",
     )
@@ -40,6 +40,12 @@ export default async function AdminRequests() {
     budget_max_paise: number | null;
     deadline: string | null;
     notes: string | null;
+    paper_grade: string | null;
+    pinning: string | null;
+    custom_artwork: boolean | null;
+    estimate_paise: number | null;
+    per_piece_paise: number | null;
+    service_slug: string | null;
     created_at: string;
     profiles: { full_name: string | null; phone: string | null; email: string | null } | null;
     request_media: { id: string; kind: string; storage_path: string }[];
@@ -105,6 +111,19 @@ export default async function AdminRequests() {
                 <div>
                   <dt className="text-muted">Budget</dt>
                   <dd>{inrRange(request.budget_min_paise, request.budget_max_paise)}</dd>
+                  {request.estimate_paise ? (
+                    <dd className="text-gold-dark">
+                      {inr(request.estimate_paise)} estimate
+                      {request.per_piece_paise ? ` · ${inr(request.per_piece_paise)}/piece` : ""}
+                    </dd>
+                  ) : null}
+                  {(request.paper_grade || request.pinning) && (
+                    <dd className="text-[11px] text-muted">
+                      {[request.paper_grade && `paper: ${request.paper_grade}`, request.pinning && `pinning: ${request.pinning}`, request.custom_artwork && "custom artwork"]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </dd>
+                  )}
                 </div>
                 <div>
                   <dt className="text-muted">Needed by</dt>

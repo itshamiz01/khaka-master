@@ -8,6 +8,7 @@ import { listOrders, listPendingQuotes } from "@/lib/queries";
 import { Pager } from "@/components/pager";
 import { QuoteResponse } from "@/components/quote-response";
 import { formatDate, inr, statusLabel } from "@/lib/format";
+import { setSizeLabel } from "@/lib/khaka";
 
 export const metadata = { title: "My orders" };
 
@@ -151,6 +152,33 @@ export default async function OrdersPage({
                     );
                   })}
                 </ol>
+
+                {order.khaka_manifest && order.khaka_manifest.patterns.length > 0 && (
+                  <details className="border-t border-line/70 px-5 py-3">
+                    <summary className="cursor-pointer text-[11px] text-graphite marker:text-gold-dark">
+                      <span className="font-medium text-ink">
+                        {setSizeLabel(order.khaka_manifest.patterns.length)}
+                      </span>{" "}
+                      included · {order.khaka_manifest.design_code}
+                    </summary>
+                    <ol className="mt-2 space-y-1">
+                      {order.khaka_manifest.patterns.map((pattern, index) => (
+                        <li key={pattern.id} className="flex items-baseline justify-between gap-3 text-[11px]">
+                          <span className="text-graphite">{pattern.label ?? `Pattern ${index + 1}`}</span>
+                          <span className="shrink-0 font-mono text-[10px] text-muted">
+                            {pattern.reference ?? "—"}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                      Recorded at purchase on {formatDate(order.khaka_manifest.captured_at)}.
+                      {order.status === "delivered"
+                        ? " Files are in your account."
+                        : " Files are released when the order is complete."}
+                    </p>
+                  </details>
+                )}
 
                 {order.tracking_no && (
                   <p className="border-t border-line/70 px-5 py-3 text-[11px] text-graphite">

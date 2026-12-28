@@ -48,6 +48,7 @@ export function DesignForm({
     initial ? (coverOf(initial) ? mediaUrl(coverOf(initial)!.storage_path) : null) : null,
   );
   const [published, setPublished] = useState(initial?.is_published ?? true);
+  const [setVerified, setSetVerified] = useState(initial?.patterns_verified ?? false);
   const [trending, setTrending] = useState(initial?.is_trending ?? false);
   const [premium, setPremium] = useState(initial?.is_premium ?? false);
 
@@ -134,6 +135,7 @@ export function DesignForm({
         is_trending: trending,
         is_premium: premium,
         is_published: published,
+        patterns_verified: setVerified,
         cover_path: coverPath,
         patterns: resolvedPatterns,
       });
@@ -265,6 +267,20 @@ export function DesignForm({
           <Toggle label="Published" checked={published} onChange={setPublished} hint="Visible on the site" />
           <Toggle label="Trending" checked={trending} onChange={setTrending} hint="Shown on home page" />
           <Toggle label="Premium" checked={premium} onChange={setPremium} hint="Premium edit section" />
+        </div>
+
+        <div className="rounded-xl2 border border-gold/40 bg-gold-wash/40 p-4">
+          <Toggle
+            label="Khaka set verified"
+            checked={setVerified}
+            onChange={setSetVerified}
+            hint="These patterns are the real, complete set for this design"
+          />
+          <p className="mt-2 text-[11px] leading-relaxed text-graphite">
+            Customers are shown the pattern drawings and the pattern count only when this is on. Leave it
+            off and the page still sells the design, but says the set is being verified — no guessed or
+            borrowed images, ever.
+          </p>
         </div>
       </div>
 

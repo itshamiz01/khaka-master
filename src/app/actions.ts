@@ -17,6 +17,8 @@ import {
   uuid,
 } from "@/lib/validate";
 import { isUniqueViolation, normaliseIdempotencyKey } from "@/lib/idempotency";
+import { getRateCard } from "@/lib/queries";
+import { estimate } from "@/lib/rates";
 import {
   defaultAdvancePaise,
   quoteTotals,
@@ -131,8 +133,29 @@ export async function submitRequest(formData: FormData): Promise<RequestResult> 
       .filter((value) => value.startsWith(`${user.id}/`))
       .slice(0, 8);
 
+    // A request may name the catalogue design it is for — that link is what lets an
+    // order record the exact khaka set it delivered. A stale or foreign id is simply
+    // dropped: the brief still goes through, it just is not tied to a design.
+    const rawDesignId = String(formData.get("design_id") ?? "").trim();
+    let designId: string | null = null;
+    if (rawDesignId) {
+      try {
+        const candidate = uuid(rawDesignId, "Design");
+        const { data: designRow } = await supabase
+          .from("designs")
+          .select("id")
+          .eq("id", candidate)
+          .eq("is_published", true)
+          .maybeSingle();
+        designId = designRow?.id ?? null;
+      } catch {
+        designId = null;
+      }
+    }
+
     payload = {
       customer_id: user.id,
+      design_id: designId,
       title: text(formData.get("title"), "A short title", { max: 120 }) || null,
       garment_type: text(formData.get("garment_type"), "Garment", { max: 40 }) || null,
       fabric: text(formData.get("fabric"), "Fabric", { max: 80 }) || null,
@@ -150,6 +173,39 @@ export async function submitRequest(formData: FormData): Promise<RequestResult> 
       // nulls as distinct, so those submissions behave exactly as before.
       idempotency_key: normaliseIdempotencyKey(formData.get("idempotency")),
     };
+
+    // Model B: the calculator's choices travel with the enquiry, and the money is
+    // recomputed here from the live rate card. The browser's figure is only a
+    // preview — a tampered form cannot decide what an order is worth.
+    const garmentCode = text(formData.get("garment_code"), "Garment type", { max: 24 }) || null;
+    const paperCode = text(formData.get("paper_grade"), "Paper grade", { max: 24 }) || null;
+    const pinningCode = text(formData.get("pinning"), "Pinning option", { max: 24 }) || null;
+    const serviceSlug = text(formData.get("service_slug"), "Service", { max: 60 }) || null;
+    const artworkWanted = String(formData.get("custom_artwork") ?? "") === "1";
+
+    if (garmentCode && paperCode && pinningCode) {
+      const card = await getRateCard(supabase);
+      const quoted = estimate(card, {
+        garmentCode,
+        paperCode,
+        pinningCode,
+        artwork: artworkWanted,
+        quantity: payload.quantity,
+      });
+
+      if (quoted.ok) {
+        Object.assign(payload, {
+          service_slug: serviceSlug,
+          paper_grade: paperCode,
+          pinning: pinningCode,
+          custom_artwork: artworkWanted,
+          per_piece_paise: quoted.perPiecePaise,
+          estimate_paise: quoted.totalPaise,
+        });
+      }
+    } else if (serviceSlug) {
+      Object.assign(payload, { service_slug: serviceSlug });
+    }
   } catch (error) {
     return { ok: false, error: errorMessage(error, "Please check the form and try again.") };
   }
@@ -227,6 +283,11 @@ type DesignInput = {
   is_trending: boolean;
   is_premium: boolean;
   is_published: boolean;
+  /**
+   * The atelier has checked the attached patterns are the real, complete set for
+   * this design. Until this is ticked the site shows the offer but not the drawings.
+   */
+  patterns_verified?: boolean;
   cover_path?: string;
   /** Non-cover images: the individual patterns. Order of the array is display order. */
   patterns?: {
@@ -291,6 +352,8 @@ export async function saveDesign(input: DesignInput): Promise<DesignResult> {
       is_premium: Boolean(input.is_premium),
       is_published: Boolean(input.is_published),
       published_at: input.is_published ? new Date().toISOString() : null,
+      patterns_verified: Boolean(input.patterns_verified),
+      patterns_verified_at: input.patterns_verified ? new Date().toISOString() : null,
     };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "Please check the design details.") };
@@ -744,4 +807,182 @@ export async function createOrderFromQuote(
   revalidatePath("/admin/requests");
   revalidatePath("/orders");
   return { ok: true, orderId: String(data) };
+}
+
+/* ─────────────────────── services & rate card (Model B) ───────────────────── */
+
+/**
+ * Admin-only write of the rate card. One form, one pass: every row's price,
+ * floor, ceiling and active flag is validated before anything is written, so a
+ * single bad field cannot leave the card half-updated.
+ */
+export async function saveRateCard(formData: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not authorised." };
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can change the rate card." };
+
+  const { data: rows, error } = await supabase
+    .from("rate_card")
+    .select("id,code,kind,price_paise,min_paise,max_paise,is_active");
+  if (error) return { ok: false, error: error.message };
+
+  const updates: { id: string; price_paise: number; min_paise: number | null; max_paise: number | null; is_active: boolean; needs_review: boolean }[] = [];
+
+  for (const row of rows ?? []) {
+    const id = String(row.id);
+    const priceRaw = formData.get(`price_${id}`);
+    if (priceRaw === null) continue;
+
+    const price = rupeesToPaise(String(priceRaw), `Price for ${row.code}`, { required: true });
+    const min = rupeesToPaise(String(formData.get(`min_${id}`) ?? ""), `Minimum for ${row.code}`);
+    const max = rupeesToPaise(String(formData.get(`max_${id}`) ?? ""), `Maximum for ${row.code}`);
+
+    if (min !== null && price !== null && min > price) {
+      return { ok: false, error: `${row.code}: the minimum cannot be above the base price.` };
+    }
+    if (max !== null && price !== null && max < price) {
+      return { ok: false, error: `${row.code}: the maximum cannot be below the base price.` };
+    }
+    if (min !== null && max !== null && max < min) {
+      return { ok: false, error: `${row.code}: the maximum must be at least the minimum.` };
+    }
+
+    updates.push({
+      id,
+      price_paise: price ?? 0,
+      min_paise: min,
+      max_paise: max,
+      is_active: String(formData.get(`active_${id}`) ?? "") === "1",
+      // Saving a row is the atelier approving it.
+      needs_review: false,
+    });
+  }
+
+  for (const update of updates) {
+    const { error: writeError } = await supabase
+      .from("rate_card")
+      .update({ ...update, updated_at: new Date().toISOString() })
+      .eq("id", update.id);
+    if (writeError) return { ok: false, error: writeError.message };
+  }
+
+  const reviewed = String(formData.get("rates_reviewed") ?? "") === "1";
+  const { error: settingError } = await supabase
+    .from("site_settings")
+    .upsert({ key: "rates_reviewed", value: { reviewed }, updated_at: new Date().toISOString() });
+  if (settingError) return { ok: false, error: settingError.message };
+
+  revalidatePath("/calculator");
+  revalidatePath("/admin/rate-card");
+  revalidatePath("/services");
+  return { ok: true };
+}
+
+/** Admin-only edit of a service's copy, price anchor and visibility. */
+export async function saveService(formData: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not authorised." };
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can edit services." };
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { ok: false, error: "Missing service." };
+
+  try {
+    const startingPrice = rupeesToPaise(
+      String(formData.get("starting_price_rupees") ?? ""),
+      "Starting price",
+    );
+
+    const payload = {
+      name_en: text(formData.get("name_en"), "Service name", { max: 120, min: 3, required: true }),
+      name_hi: text(formData.get("name_hi"), "Hindi name", { max: 160 }) || null,
+      category_en: text(formData.get("category_en"), "Category", { max: 80, min: 3, required: true }),
+      tagline_en: text(formData.get("tagline_en"), "Tagline", { max: 160 }) || null,
+      description_en: text(formData.get("description_en"), "Description", { max: 1200 }) || null,
+      description_hi: text(formData.get("description_hi"), "Hindi description", { max: 1200 }) || null,
+      starting_price_paise: startingPrice,
+      is_published: String(formData.get("is_published") ?? "") === "1",
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase.from("services").update(payload).eq("id", id);
+    if (error) return { ok: false, error: error.message };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "Please check the service details.") };
+  }
+
+  revalidatePath("/services");
+  revalidatePath(`/services/${String(formData.get("slug") ?? "")}`);
+  revalidatePath("/admin/services");
+  return { ok: true };
+}
+
+/**
+ * Confirm (or withdraw) a technical specification. Until this is set, the claim is
+ * not rendered to customers — we do not publish another studio's numbers.
+ */
+export async function verifyServiceClaim(formData: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not authorised." };
+
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "admin") return { ok: false, error: "Only an admin can verify specifications." };
+
+  const id = String(formData.get("id") ?? "");
+  const verified = String(formData.get("verified") ?? "") === "1";
+
+  const { error } = await supabase
+    .from("service_features")
+    .update({ verified_at: verified ? new Date().toISOString() : null })
+    .eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/services");
+  revalidatePath("/admin/services");
+  return { ok: true };
+}
+
+/**
+ * Form wrappers. React wants `(formData) => void | Promise<void>`, and an admin
+ * needs to see why a save failed rather than a silently unchanged page — so the
+ * result travels back as a query flag the page renders.
+ */
+export async function saveRateCardForm(formData: FormData): Promise<void> {
+  const result = await saveRateCard(formData);
+  redirect(
+    result.ok
+      ? "/admin/rate-card?saved=1"
+      : `/admin/rate-card?error=${encodeURIComponent(result.error)}`,
+  );
+}
+
+export async function saveServiceForm(formData: FormData): Promise<void> {
+  const result = await saveService(formData);
+  redirect(
+    result.ok
+      ? "/admin/services?saved=1"
+      : `/admin/services?error=${encodeURIComponent(result.error)}`,
+  );
+}
+
+export async function verifyServiceClaimForm(formData: FormData): Promise<void> {
+  const result = await verifyServiceClaim(formData);
+  redirect(
+    result.ok
+      ? "/admin/services?saved=1"
+      : `/admin/services?error=${encodeURIComponent(result.error)}`,
+  );
 }

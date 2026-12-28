@@ -6,8 +6,9 @@ import { signOut } from "@/app/actions";
 
 const NAV = [
   { href: "/designs", label: "Designs" },
+  { href: "/services", label: "Services" },
+  { href: "/calculator", label: "Rate calculator" },
   { href: "/designs?occasion=bridal", label: "Bridal" },
-  { href: "/designs?sort=trending", label: "Trending" },
   { href: "/request", label: "Custom order" },
 ];
 

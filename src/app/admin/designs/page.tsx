@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Eye, EyeOff, Plus } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { togglePublishForm } from "@/app/actions";
+import { setReadiness } from "@/lib/khaka";
 import { inrRange, leadTime } from "@/lib/format";
 import { coverOf, mediaUrl } from "@/lib/media";
 import type { Design } from "@/lib/types";
@@ -13,11 +14,15 @@ export default async function AdminDesigns() {
 
   const { data } = await supabase
     .from("designs")
-    .select("id,code,title,price_min_paise,price_max_paise,lead_time_days,is_published,garment_type,placement,design_media(id,kind,storage_path,dominant_color,alt_text,width,height,is_cover,sort)")
+    .select("id,code,title,price_min_paise,price_max_paise,lead_time_days,is_published,patterns_verified,garment_type,placement,design_media(id,kind,storage_path,dominant_color,alt_text,width,height,is_cover,sort)")
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
   const designs = (data ?? []) as unknown as Design[];
+
+  // The atelier's worklist: a design cannot honestly be sold as a complete set until
+  // its patterns have been confirmed. Count them here so nobody has to hunt.
+  const unverified = designs.filter((d) => !setReadiness(d).ready).length;
 
   return (
     <div>
@@ -26,6 +31,12 @@ export default async function AdminDesigns() {
           <h2 className="text-2xl">Designs</h2>
           <p className="mt-0.5 text-sm text-muted">
             {designs.filter((d) => d.is_published).length} published · {designs.length} total
+            {unverified > 0 && (
+              <>
+                {" · "}
+                <span className="text-gold-dark">{unverified} need khaka verification</span>
+              </>
+            )}
           </p>
         </div>
         <Link href="/admin/designs/new" className="btn-primary">
@@ -79,6 +90,14 @@ export default async function AdminDesigns() {
                   >
                     {design.is_published ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                     {design.is_published ? "Live" : "Draft"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] ${
+                      setReadiness(design).ready ? "bg-emerald-light text-emerald" : "bg-gold-wash text-gold-dark"
+                    }`}
+                    title="Patterns are shown to customers only after the set is verified"
+                  >
+                    {setReadiness(design).label}
                   </span>
                   <form action={togglePublishForm}>
                     <input type="hidden" name="id" value={design.id} />
