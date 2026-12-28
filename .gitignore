@@ -16,3 +16,4 @@ __pycache__/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+.pgdata-drill/

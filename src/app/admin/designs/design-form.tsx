@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ImagePlus, Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { saveDesign } from "@/app/actions";
+import { saveDesign, uploadFile } from "@/app/actions";
 import type { Category, Design } from "@/lib/types";
 import { coverOf, mediaUrl } from "@/lib/media";
 
@@ -78,22 +77,16 @@ export function DesignForm({
 
     try {
       const form = new FormData(event.currentTarget);
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Session expired — sign in again.");
 
       let coverPath: string | undefined;
 
       if (coverFile) {
-        const ext = coverFile.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from("designs")
-          .upload(path, coverFile, { cacheControl: "86400", upsert: false });
-        if (uploadError) throw new Error(`Image upload failed: ${uploadError.message}`);
-        coverPath = path;
+        const payload = new FormData();
+        payload.set("folder", "covers");
+        payload.set("file", coverFile);
+        const result = await uploadFile(payload);
+        if (!result.ok) throw new Error(result.error);
+        coverPath = result.path;
       }
 
       // New pattern files are uploaded first, then referenced by path.
@@ -108,13 +101,12 @@ export function DesignForm({
       for (const pattern of patterns) {
         let path = pattern.path;
         if (pattern.file) {
-          const ext = pattern.file.name.split(".").pop()?.toLowerCase() || "jpg";
-          const uploadPath = `${user.id}/patterns/${crypto.randomUUID()}.${ext}`;
-          const { error: uploadError } = await supabase.storage
-            .from("designs")
-            .upload(uploadPath, pattern.file, { cacheControl: "86400", upsert: false });
-          if (uploadError) throw new Error(`Pattern upload failed: ${uploadError.message}`);
-          path = uploadPath;
+          const payload = new FormData();
+          payload.set("folder", "patterns");
+          payload.set("file", pattern.file);
+          const result = await uploadFile(payload);
+          if (!result.ok) throw new Error(result.error);
+          path = result.path;
         }
         resolvedPatterns.push({
           id: pattern.id,

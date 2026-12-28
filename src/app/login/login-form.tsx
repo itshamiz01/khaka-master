@@ -1,80 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { signIn, signUp, type AuthState } from "./actions";
 
 type Mode = "signin" | "signup";
 
+const INITIAL: AuthState = { ok: false };
+
 export function LoginForm({ next, defaultMode }: { next?: string; defaultMode: Mode }) {
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>(defaultMode);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [signInState, signInAction, signingIn] = useActionState(signIn, INITIAL);
+  const [signUpState, signUpAction, signingUp] = useActionState(signUp, INITIAL);
 
-  const redirectTo = next && next.startsWith("/") ? next : "/account";
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") ?? "").trim();
-    const password = String(form.get("password") ?? "");
-    const fullName = String(form.get("full_name") ?? "").trim();
-    const phone = String(form.get("phone") ?? "").trim();
-
-    const supabase = createClient();
-
-    if (mode === "signup") {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName, phone } },
-      });
-      if (error) {
-        setError(error.message);
-        setBusy(false);
-        return;
-      }
-      if (!data.session) {
-        setNotice("Check your inbox to confirm your email, then sign in.");
-        setMode("signin");
-        setBusy(false);
-        return;
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setError(error.message);
-        setBusy(false);
-        return;
-      }
-    }
-
-    // Keep the phone number on the profile — it is the identity the atelier uses.
-    if (phone || fullName) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        await supabase
-          .from("profiles")
-          .update({ ...(fullName ? { full_name: fullName } : {}), ...(phone ? { phone } : {}) })
-          .eq("id", user.id);
-      }
-    }
-
-    router.push(redirectTo);
-    router.refresh();
-  }
+  const state = mode === "signin" ? signInState : signUpState;
+  const busy = mode === "signin" ? signingIn : signingUp;
+  const action = mode === "signin" ? signInAction : signUpAction;
 
   return (
-    <form onSubmit={onSubmit} className="mt-6 space-y-4">
+    <form action={action} className="mt-6 space-y-4">
+      <input type="hidden" name="next" value={next ?? ""} />
+
       {mode === "signup" && (
         <>
           <div>
@@ -109,21 +55,26 @@ export function LoginForm({ next, defaultMode }: { next?: string; defaultMode: M
           name="password"
           type="password"
           required
-          minLength={8}
+          minLength={mode === "signup" ? 10 : 6}
           className="field"
-          placeholder="At least 8 characters"
+          placeholder={mode === "signup" ? "At least 10 characters" : "Your password"}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
         />
+        {mode === "signup" && (
+          <p className="mt-1 text-[11px] text-muted">
+            Ten characters or more, mixing letters with numbers or a symbol.
+          </p>
+        )}
       </div>
 
-      {error && (
+      {state.error && (
         <p role="alert" className="rounded-xl border border-wine/20 bg-wine/5 px-3.5 py-2.5 text-xs text-wine">
-          {error}
+          {state.error}
         </p>
       )}
-      {notice && (
+      {state.notice && (
         <p role="status" className="rounded-xl border border-emerald/20 bg-emerald-light px-3.5 py-2.5 text-xs text-emerald">
-          {notice}
+          {state.notice}
         </p>
       )}
 
@@ -134,11 +85,7 @@ export function LoginForm({ next, defaultMode }: { next?: string; defaultMode: M
 
       <button
         type="button"
-        onClick={() => {
-          setMode(mode === "signin" ? "signup" : "signin");
-          setError(null);
-          setNotice(null);
-        }}
+        onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
         className="w-full text-center text-xs text-muted underline underline-offset-4 hover:text-ink"
       >
         {mode === "signin" ? "New customer? Create an account" : "Already have an account? Sign in"}

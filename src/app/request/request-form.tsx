@@ -3,8 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ImagePlus, Loader2, X } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { submitRequest } from "@/app/actions";
+import { submitRequest, uploadFile } from "@/app/actions";
 
 type Category = { slug: string; name: string; kind: string };
 
@@ -50,28 +49,18 @@ export function RequestForm({
 
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const supabase = createClient();
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        setError("Your session expired. Please sign in again.");
-        setBusy(false);
-        return;
-      }
-
+      // Files go up through a server action: same session, rules enforced server-side.
       const uploaded: string[] = [];
       for (const [index, file] of files.entries()) {
         setProgress(`Uploading ${index + 1} of ${files.length}…`);
-        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await supabase.storage
-          .from("requests")
-          .upload(path, file, { cacheControl: "3600", upsert: false });
-        if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
-        uploaded.push(path);
+        const payload = new FormData();
+        payload.set("folder", "requests");
+        payload.set("file", file);
+        const result = await uploadFile(payload);
+        if (!result.ok) throw new Error(result.error);
+        uploaded.push(result.path);
       }
 
       formData.set("media_paths", uploaded.join(","));

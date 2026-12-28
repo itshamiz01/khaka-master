@@ -1,7 +1,8 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { AUTH_COOKIE_OPTIONS } from "@/lib/auth-cookies";
 
 type CookieBatch = { name: string; value: string; options?: CookieOptions }[];
-import { cookies } from "next/headers";
 
 /**
  * Server-side Supabase client bound to the request cookies.
@@ -19,6 +20,7 @@ export async function createClient() {
   }
 
   return createServerClient(url, key, {
+    cookieOptions: AUTH_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -26,7 +28,7 @@ export async function createClient() {
       setAll(cookiesToSet: CookieBatch) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
+            cookieStore.set(name, value, { ...AUTH_COOKIE_OPTIONS, ...options }),
           );
         } catch {
           // Called from a Server Component: safe to ignore, middleware refreshes.

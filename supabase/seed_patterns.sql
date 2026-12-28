@@ -3,7 +3,7 @@
 -- already exists for that design. Source of truth for labels/references/notes.
 
 insert into public.design_media (design_id, kind, storage_path, alt_text, width, height, is_cover, sort, label, reference, note)
-select d.id, 'photo', v.storage_path, v.alt_text, v.width, v.height, false, v.sort, v.label, v.reference, v.note
+select d.id, 'photo', v.storage_path, v.label || ' — ' || v.reference, 640, 640, false, v.sort, v.label, v.reference, v.note
 from (values
   ('KM-KHK-1013', '/catalogue/patterns/khk-1013-p1.jpg', 'Rose and buds', 'KM-KHK-1013-P01', 'Rose with bud tips, drawn where the neckline meets the shoulder.', 1),
   ('KM-KHK-1013', '/catalogue/patterns/khk-1013-p2.jpg', 'Climbing vine', 'KM-KHK-1013-P02', 'The vine that carries the roses up the back panel.', 2),
