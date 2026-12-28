@@ -166,6 +166,9 @@ export default async function DesignPage({ params }: { params: Params }) {
                 <p className="font-display text-3xl text-ink">{inr(design.fixed_price_paise)}</p>
                 <span className="pb-1 text-xs text-muted">complete set</span>
               </div>
+              <p className="mt-2 text-[12px] font-medium tracking-wide text-emerald">
+                One Price. Complete Khaka Set. All Associated Patterns Included.
+              </p>
               <p className="mt-1 text-xs text-muted">
                 One price for the finished design and every original khaka pattern needed to make it.
                 Physical handwork, if you want it made, is quoted separately once we see the fabric.
@@ -262,7 +265,7 @@ export default async function DesignPage({ params }: { params: Params }) {
               </li>
             </ul>
 
-            {set.state === "ready" && (
+            {set.showPatterns && (
               <ol className="mt-4 space-y-1 border-t border-gold/25 pt-3 text-[12px] text-muted">
                 {allPatterns.map((media, index) => (
                   <li key={media.id} className="flex items-baseline justify-between gap-3">
@@ -275,7 +278,7 @@ export default async function DesignPage({ params }: { params: Params }) {
               </ol>
             )}
 
-            {set.state === "ready" && (
+            {set.showPatterns && (
               <a
                 href="#khaka-patterns"
                 className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-graphite underline underline-offset-4 hover:text-ink"
@@ -330,6 +333,7 @@ export default async function DesignPage({ params }: { params: Params }) {
           designCode={design.code}
           title={design.title}
           allowDownload={false}
+          concept={set.state === "concept"}
         />
       ) : (
         <PatternsPending designCode={design.code} note={set.customerNote} />

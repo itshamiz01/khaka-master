@@ -47,6 +47,8 @@ export const BAND_FOR_COMPLEXITY: Record<Complexity, keyof typeof SET_PRICE_BAND
 export type SetState =
   /** Real, confirmed patterns are attached: safe to show the full set. */
   | "ready"
+  /** Drawn from the design spec as concept artwork: shown, but labelled as such. */
+  | "concept"
   /** Files are attached but an admin has not approved them, or none are attached. */
   | "awaiting-verification"
   /** Confirmed as complete by the atelier but a pattern file is missing. */
@@ -66,6 +68,11 @@ const AWAITING =
   "The original khaka patterns for this design are with our atelier for verification. " +
   "We confirm the exact pattern list with you in writing before any payment.";
 
+const CONCEPT =
+  "These are concept khaka drawings prepared from this design's specification, not yet the " +
+  "atelier's verified production sheets. We confirm the final pattern set with you in writing " +
+  "before any payment, and replace any sheet that differs.";
+
 const NO_FILES =
   "This design is confirmed, but the pattern files are not on the site yet. " +
   "We send the complete set with your written quote.";
@@ -76,7 +83,7 @@ const NO_FILES =
  * actually readable. Never returns a positive count for an unverified design.
  */
 export function khakaSetOf(
-  design: Pick<Design, "patterns_verified" | "design_media"> | null | undefined,
+  design: Pick<Design, "patterns_verified" | "patterns_concept" | "design_media"> | null | undefined,
 ): KhakaSet {
   const patterns = (design?.design_media ?? []).filter(
     (m) => m.kind === "pattern" && Boolean(m.storage_path) && m.storage_path !== "/",
@@ -91,6 +98,13 @@ export function khakaSetOf(
       showPatterns: true,
       customerNote: SET_MESSAGE,
     };
+  }
+
+  // Concept sheets may be shown, but only wearing the concept label — the set is
+  // never called verified, and the count is still a count of drawings, not of
+  // confirmed production files.
+  if (!verified && Boolean(design?.patterns_concept) && count > 0) {
+    return { state: "concept", count, showPatterns: true, customerNote: CONCEPT };
   }
 
   if (verified && count === 0) {
@@ -110,15 +124,17 @@ export function setSizeLabel(count: number): string {
  * Is this design saleable as a set? Used by the admin list to separate designs
  * that can honestly be sold from those needing the atelier's confirmation.
  */
-export function setReadiness(design: Pick<Design, "patterns_verified" | "design_media">) {
+export function setReadiness(design: Pick<Design, "patterns_verified" | "patterns_concept" | "design_media">) {
   const set = khakaSetOf(design);
   return {
     ready: set.state === "ready",
     label:
       set.state === "ready"
         ? "Set verified"
-        : set.state === "incomplete"
-          ? "Verified, files missing"
-          : "Manual verification required",
+        : set.state === "concept"
+          ? "Concept sheets — awaiting verification"
+          : set.state === "incomplete"
+            ? "Verified, files missing"
+            : "Manual verification required",
   };
 }
