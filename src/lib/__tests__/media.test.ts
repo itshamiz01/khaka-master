@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverOf, mediaAspect, patternsOf, photosOf } from "@/lib/media";
+import { coverOf, mediaAspect, mediaUrl, patternsOf, photosOf } from "@/lib/media";
 import type { Design, DesignMedia } from "@/lib/types";
 
 const media = (over: Partial<DesignMedia> & { id: string }): DesignMedia => ({
@@ -80,5 +80,17 @@ describe("catalogue media", () => {
 
   it("assumes portrait when the file dimensions were never recorded", () => {
     expect(mediaAspect(media({ id: "x", width: null, height: null }))).toBe("portrait");
+  });
+});
+
+describe("mediaUrl — large variant", () => {
+  it("asks for the -lg sibling of a legacy flat catalogue file", () => {
+    expect(mediaUrl("/catalogue/km-khk-1013.jpg", "large")).toBe("/catalogue/km-khk-1013-lg.jpg");
+  });
+
+  it("leaves a v2 hero alone — there is no -lg sibling to ask for", () => {
+    const hero = "/catalogue/v2/royal-mughal-zari-mens-kurta/royal-mughal-zari-mens-kurta-hero.jpg";
+    expect(mediaUrl(hero, "large")).toBe(hero);
+    expect(mediaUrl(hero)).toBe(hero);
   });
 });

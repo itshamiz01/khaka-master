@@ -8,7 +8,11 @@ import type { Design, DesignMedia } from "./types";
  */
 export function mediaUrl(path: string, size: "card" | "large" = "card"): string {
   if (path.startsWith("/")) {
-    return size === "large" ? path.replace(/\.jpg$/, "-lg.jpg") : path;
+    // Only the old flat catalogue files (`/catalogue/km-khk-1013.jpg`) have a
+    // `-lg` sibling. The v2 folders ship one hero per listing, already large
+    // enough, so asking for `-lg` there would 404 the customer's first image.
+    const legacyFlatFile = /^\/catalogue\/[^/]+\.jpg$/.test(path);
+    return size === "large" && legacyFlatFile ? path.replace(/\.jpg$/, "-lg.jpg") : path;
   }
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   return `${base}/storage/v1/object/public/designs/${path}`;
