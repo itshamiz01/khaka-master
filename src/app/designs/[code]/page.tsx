@@ -243,9 +243,11 @@ export default async function DesignPage({ params }: { params: Params }) {
               <li className="flex gap-2">
                 <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-gold-dark" />
                 <span>
-                  {set.showPatterns
-                    ? `All ${set.count} original khaka patterns for this exact design, full size and to scale — no tracing or resizing needed.`
-                    : "The complete set of original khaka patterns for this exact design, confirmed in writing with your quote."}
+                  {set.state === "concept"
+                    ? `${set.count} concept khaka drawings for this exact design — drawn to scale from its specification, and released as full-size production sheets once your set is confirmed.`
+                    : set.showPatterns
+                      ? `All ${set.count} original khaka patterns for this exact design, full size and to scale — no tracing or resizing needed.`
+                      : "The complete set of original khaka patterns for this exact design, confirmed in writing with your quote."}
                 </span>
               </li>
               <li className="flex gap-2">

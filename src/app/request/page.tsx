@@ -3,6 +3,7 @@ import { LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCategories, getDesignByCode, getRateCard } from "@/lib/queries";
 import { getProfile } from "@/lib/auth";
+import { khakaSetOf } from "@/lib/khaka";
 import { RequestForm } from "./request-form";
 
 export const metadata = {
@@ -66,9 +67,7 @@ export default async function RequestPage({
                     design.pricing_mode === "fixed" && design.fixed_price_paise
                       ? design.fixed_price_paise
                       : null,
-                  patternCount: design.patterns_verified
-                    ? (design.design_media ?? []).filter((m) => m.kind === "pattern").length
-                    : 0,
+                  patternCount: khakaSetOf(design).count,
                 }
               : undefined
           }
