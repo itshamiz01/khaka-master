@@ -128,6 +128,7 @@ export function DesignForm({
         work_type: String(form.get("work_type") ?? ""),
         size_inches: String(form.get("size_inches") ?? ""),
         lead_time_days: String(form.get("lead_time_days") ?? ""),
+        complexity: String(form.get("complexity") ?? "") || undefined,
         price_min_rupees: String(form.get("price_min_rupees") ?? ""),
         price_max_rupees: String(form.get("price_max_rupees") ?? ""),
         is_trending: trending,
@@ -215,6 +216,27 @@ export function DesignForm({
             <label className="label" htmlFor="lead_time_days">Lead time (days)</label>
             <input id="lead_time_days" name="lead_time_days" inputMode="numeric" defaultValue={initial?.lead_time_days ?? ""} className="field" placeholder="14" />
           </div>
+          <div>
+            <label className="label" htmlFor="complexity">
+              Design complexity *
+            </label>
+            <select
+              id="complexity"
+              name="complexity"
+              className="field"
+              defaultValue={initial?.complexity ?? "medium"}
+            >
+              <option value="simple">Simple / light — ₹200–₹250</option>
+              <option value="medium">Normal / medium detail — ₹250–₹400</option>
+              <option value="intricate">Heavy — ₹400–₹450</option>
+              <option value="bridal">Very heavy / bridal — ₹450–₹500</option>
+            </select>
+            <p className="mt-1 text-[11px] leading-snug text-muted">
+              Decides the price band. Keep the price inside the band shown here — the catalogue check below
+              flags it if it is outside ₹200–₹500.
+            </p>
+          </div>
+
           <div>
             <label className="label" htmlFor="price_min_rupees">Price from (₹)</label>
             <input
@@ -304,7 +326,7 @@ export function DesignForm({
                       <img
                         src={pattern.preview ?? mediaUrl(pattern.path)}
                         alt={pattern.label || `Pattern ${index + 1}`}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain p-1"
                       />
                     </div>
 

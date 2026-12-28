@@ -6,12 +6,12 @@ import { ArrowLeft, Clock3, Download, MessageCircle, Ruler, Scissors, Share2 } f
 import { createClient } from "@/lib/supabase/server";
 import { getDesignByCode, getRelated } from "@/lib/queries";
 import { getProfile } from "@/lib/auth";
-import { coverOf, mediaUrl } from "@/lib/media";
+import { mediaUrl, patternsOf, photosOf } from "@/lib/media";
 import { whatsappUrl } from "@/lib/contact";
 import { inr, inrRange, leadTime, titleCase } from "@/lib/format";
 import { DesignCard } from "@/components/design-card";
 import { SaveButton } from "@/components/save-button";
-import { PatternShowcase, ProductHero, type GalleryItem } from "@/components/product-gallery";
+import { PatternShowcase, ProductGallery, type GalleryItem } from "@/components/product-gallery";
 import { DataModeBanner } from "@/components/data-mode-banner";
 
 type Params = Promise<{ code: string }>;
@@ -51,31 +51,30 @@ export default async function DesignPage({ params }: { params: Params }) {
 
   const supabase = await createClient();
   const [related, profile] = await Promise.all([getRelated(supabase, design, 4), getProfile()]);
-  const cover = coverOf(design);
+  // Photographs of the finished piece — cover first. Always shown whole.
+  const photoItems: GalleryItem[] = photosOf(design).map((media) => ({
+    id: media.id,
+    src: mediaUrl(media.storage_path, "large"),
+    alt: media.alt_text || `${design.title} — hand embroidery design ${design.code}`,
+    label: media.label || design.title,
+    note: media.note ?? design.description ?? null,
+    width: media.width,
+    height: media.height,
+  }));
 
-  const heroItem: GalleryItem | null = cover
-    ? {
-        id: cover.id,
-        src: mediaUrl(cover.storage_path, "large"),
-        alt: cover.alt_text || `${design.title} hand embroidery detail`,
-        label: design.title,
-        note: design.description ?? null,
-      }
-    : null;
+  // The khaka patterns that belong to this design, in the atelier's own order.
+  const patternItems: GalleryItem[] = patternsOf(design).map((media) => ({
+    id: media.id,
+    src: mediaUrl(media.storage_path),
+    alt: media.alt_text || media.label || `${design.title} khaka pattern`,
+    label: media.label,
+    reference: media.reference,
+    note: media.note,
+    width: media.width,
+    height: media.height,
+  }));
 
-  // Patterns are every non-cover media row, in explicit sort order. No row, no section.
-  const patternItems: GalleryItem[] = (design.design_media ?? [])
-    .filter((media) => !media.is_cover)
-    .slice()
-    .sort((a, b) => a.sort - b.sort)
-    .map((media) => ({
-      id: media.id,
-      src: mediaUrl(media.storage_path),
-      alt: media.alt_text || media.label || `${design.title} pattern`,
-      label: media.label,
-      reference: media.reference,
-      note: media.note,
-    }));
+  const isStaff = Boolean(profile && ["admin", "staff", "artisan"].includes(String(profile.role)));
   const shareHref = whatsappUrl(
     `${design.title} (${design.code}) — ${inrRange(design.price_min_paise, design.price_max_paise)} · Khaka Master`,
   );
@@ -120,7 +119,7 @@ export default async function DesignPage({ params }: { params: Params }) {
         {/* Gallery */}
         <div>
           <div className="relative">
-            <ProductHero item={heroItem} title={design.title} />
+            <ProductGallery items={photoItems} title={design.title} />
             <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-ink/80 px-3 py-1.5 text-[11px] font-medium tracking-wider text-ivory backdrop-blur">
               {design.code}
             </span>
@@ -251,9 +250,21 @@ export default async function DesignPage({ params }: { params: Params }) {
 
       <PatternShowcase
         patterns={patternItems}
+        designCode={design.code}
         title={design.title}
         allowDownload={false}
       />
+
+      {patternItems.length === 0 && isStaff && (
+        <p className="mt-8 rounded-xl2 border border-gold/40 bg-gold-wash/60 px-4 py-3 text-[11px] leading-relaxed text-gold-dark">
+          <strong>Catalogue check:</strong> no khaka patterns are attached to {design.code}, so customers see
+          no pattern section on this page. Attach the drawings in{" "}
+          <Link href={`/admin/designs/${design.code}`} className="underline underline-offset-2">
+            the design editor
+          </Link>{" "}
+          before promoting it.
+        </p>
+      )}
 
       {related.length > 0 && (
         <section className="mt-20">

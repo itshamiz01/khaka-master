@@ -68,14 +68,14 @@ export default async function HomePage() {
           {/* Editorial collage — real catalogue photography */}
           <div className="relative animate-fade-up [animation-delay:120ms]">
             <div className="relative grid grid-cols-2 gap-3">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-[1.75rem] shadow-lift">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-[1.75rem] border border-line/60 bg-[#F7F2E8] shadow-lift">
                 <Image
                   src="/catalogue/brd-1001-lg.jpg"
                   alt="Bridal lehenga with gold zari hand embroidery"
                   fill
                   priority
                   sizes="(max-width: 768px) 45vw, 300px"
-                  className="object-cover"
+                  className="object-contain object-center p-1"
                 />
               </div>
               <div className="relative mt-8 aspect-[3/4] overflow-hidden rounded-[1.75rem] shadow-lift">
@@ -85,7 +85,7 @@ export default async function HomePage() {
                   fill
                   priority
                   sizes="(max-width: 768px) 45vw, 300px"
-                  className="object-cover"
+                  className="object-contain object-center p-1"
                 />
               </div>
             </div>
@@ -224,13 +224,13 @@ export default async function HomePage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {premiumDesigns.map((design) => (
-                  <div key={design.id} className="relative aspect-[3/4] overflow-hidden rounded-2xl">
+                  <div key={design.id} className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-line/60 bg-[#F7F2E8]">
                     <Image
                       src="/catalogue/shr-1007-lg.jpg"
                       alt={design.title}
                       fill
                       sizes="(max-width: 768px) 40vw, 220px"
-                      className="object-cover"
+                      className="object-contain object-center p-1"
                     />
                   </div>
                 ))}

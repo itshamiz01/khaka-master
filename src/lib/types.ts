@@ -11,7 +11,7 @@ export type Category = {
 
 export type DesignMedia = {
   id: string;
-  kind: "photo" | "video" | "sketch";
+  kind: "photo" | "pattern" | "video" | "sketch";
   storage_path: string;
   dominant_color: string | null;
   alt_text: string | null;

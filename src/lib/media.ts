@@ -1,7 +1,7 @@
 import type { Design, DesignMedia } from "./types";
 
 /**
- * Media can live in two places during early development:
+ * Media can live in two places:
  *  - Supabase Storage (storage_path, no leading slash) — real catalogue uploads
  *  - /public/catalogue (leading slash) — seeded demo photos
  * One helper so components never care which.
@@ -14,10 +14,50 @@ export function mediaUrl(path: string, size: "card" | "large" = "card"): string 
   return `${base}/storage/v1/object/public/designs/${path}`;
 }
 
+/**
+ * The khaka patterns that belong to this design — the drawings the customer
+ * actually receives, in the atelier's own order.
+ *
+ * This filters on `kind = 'pattern'`. It used to take "everything that is not the
+ * cover", which meant a second photograph of the blouse would have been handed to
+ * customers under the heading "Actual Khaka Patterns". A product photo is a photo;
+ * a khaka is a khaka; the catalogue never blurs the two.
+ */
+export function patternsOf(design: Design): DesignMedia[] {
+  return (design.design_media ?? [])
+    .filter((media) => media.kind === "pattern")
+    .slice()
+    .sort((a, b) => a.sort - b.sort);
+}
+
+/** Product photographs — cover first, then the rest in their own order. */
+export function photosOf(design: Design): DesignMedia[] {
+  const photos = (design.design_media ?? []).filter(
+    (media) => media.kind === "photo" || media.kind === "sketch",
+  );
+  const cover = photos.find((media) => media.is_cover);
+  const rest = photos.filter((media) => media !== cover).sort((a, b) => a.sort - b.sort);
+  return cover ? [cover, ...rest] : rest;
+}
+
 export function coverOf(design: Design): DesignMedia | null {
   const media = design.design_media ?? [];
   if (!media.length) return null;
-  return media.find((m) => m.is_cover) ?? media[0];
+  return media.find((m) => m.is_cover && m.kind !== "pattern") ?? photosOf(design)[0] ?? null;
+}
+
+/**
+ * How a pattern is shaped, so the grid can give it the room it needs.
+ * A 640×158 border strip is not a square: forcing it into one is what used to
+ * cut the khaka in half.
+ */
+export function mediaAspect(media: DesignMedia): "portrait" | "landscape" | "wide" | "square" {
+  if (!media.width || !media.height) return "portrait";
+  const ratio = media.width / media.height;
+  if (ratio > 2.2) return "wide";
+  if (ratio > 1.15) return "landscape";
+  if (ratio < 0.85) return "portrait";
+  return "square";
 }
 
 /** Deterministic warm palette so placeholder cards look designed, not broken. */

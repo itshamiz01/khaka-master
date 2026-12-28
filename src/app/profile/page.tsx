@@ -153,14 +153,14 @@ export default async function ProfilePage() {
                   href={`/designs/${design.code}`}
                   className="group overflow-hidden rounded-xl border border-line bg-pearl"
                 >
-                  <div className="relative aspect-[4/5] bg-sand/50">
+                  <div className="relative aspect-[4/5] bg-[#F7F2E8]">
                     {cover ? (
                       <Image
                         src={mediaUrl(cover.storage_path)}
                         alt={cover.alt_text || design.title}
                         fill
                         sizes="(max-width: 640px) 45vw, 200px"
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        className="object-contain object-center p-1"
                       />
                     ) : null}
                   </div>

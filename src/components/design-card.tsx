@@ -12,7 +12,7 @@ export function DesignCard({ design, priority = false }: { design: Design; prior
   return (
     <article className="group relative animate-fade-up">
       <Link href={href} className="block">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-xl2 bg-sand">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-xl2 border border-line/60 bg-[#F7F2E8]">
           {cover ? (
             <Image
               src={mediaUrl(cover.storage_path)}
@@ -20,7 +20,7 @@ export function DesignCard({ design, priority = false }: { design: Design; prior
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
               priority={priority}
-              className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+              className="object-contain object-center p-1 transition-opacity duration-500 group-hover:opacity-95"
             />
           ) : (
             <div

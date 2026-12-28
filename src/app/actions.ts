@@ -220,6 +220,8 @@ type DesignInput = {
   work_type: string;
   size_inches: string;
   lead_time_days: string;
+  /** simple | medium | intricate | bridal — decides the price band (₹200–₹500). */
+  complexity?: string;
   price_min_rupees: string;
   price_max_rupees: string;
   is_trending: boolean;
@@ -280,6 +282,11 @@ export async function saveDesign(input: DesignInput): Promise<DesignResult> {
         : null,
       price_min_paise: priceMin ?? 0,
       price_max_paise: priceMax,
+      // Only written when the form sends it, so an older client cannot reset
+      // a bridal design back to the default by omission.
+      ...(input.complexity
+        ? { complexity: choice(input.complexity, ["simple", "medium", "intricate", "bridal"] as const, "complexity") }
+        : {}),
       is_trending: Boolean(input.is_trending),
       is_premium: Boolean(input.is_premium),
       is_published: Boolean(input.is_published),
@@ -359,6 +366,7 @@ export async function saveDesign(input: DesignInput): Promise<DesignResult> {
 
     for (const [index, item] of patternRows.entries()) {
       const values = {
+        kind: "pattern" as const,
         label: item.label,
         reference: item.reference,
         note: item.note,
@@ -372,7 +380,7 @@ export async function saveDesign(input: DesignInput): Promise<DesignResult> {
       } else {
         const { error } = await supabase
           .from("design_media")
-          .insert({ design_id: designId!, kind: "photo", storage_path: item.path, ...values });
+          .insert({ design_id: designId!, storage_path: item.path, ...values });
         // path is guaranteed non-empty by patternRows' mapper
         if (error) return { ok: false, error: error.message };
       }
