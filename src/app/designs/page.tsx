@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { Suspense } from "react";
 import { DesignSearch } from "@/components/design-search";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SearchX, SlidersHorizontal, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCategories, listDesigns } from "@/lib/queries";
 import { DesignCard } from "@/components/design-card";
@@ -193,19 +194,14 @@ export default async function DesignsPage({ searchParams }: { searchParams: Sear
         </p>
 
         {result.rows.length === 0 ? (
-          <div className="mt-6 rounded-xl2 border border-dashed border-line bg-pearl/60 px-6 py-16 text-center">
-            <p className="font-display text-2xl">Nothing matches that yet.</p>
-            <p className="mx-auto mt-2 max-w-[42ch] text-sm text-graphite">
-              Try a wider filter — or send us the idea directly and we&apos;ll draw it from scratch.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link href="/designs" className="btn-ghost">
-                Clear filters
-              </Link>
-              <Link href="/request" className="btn-primary">
-                Request a custom design
-              </Link>
-            </div>
+          <div className="mt-6">
+            <EmptyState
+              icon={SearchX}
+              title="Nothing matches that yet."
+              body="Try a wider filter — or send us the idea directly and we'll draw it from scratch."
+              secondary={{ href: "/designs", label: "Clear filters" }}
+              action={{ href: "/request", label: "Request a custom design" }}
+            />
           </div>
         ) : (
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 lg:grid-cols-4">

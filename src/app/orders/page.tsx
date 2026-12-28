@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { redirect } from "next/navigation";
 import { Check, Download, Package, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -55,16 +56,14 @@ export default async function OrdersPage({
       </header>
 
       {orders.length === 0 ? (
-        <div className="mt-8 rounded-xl2 border border-dashed border-line bg-pearl/60 px-6 py-16 text-center">
-          <Package className="mx-auto h-6 w-6 text-muted" aria-hidden />
-          <p className="mt-3 font-display text-2xl">No orders yet.</p>
-          <p className="mx-auto mt-2 max-w-[46ch] text-sm text-graphite">
-            When an enquiry becomes a quotation and you accept it, the order appears here with its own
-            timeline.
-          </p>
-          <Link href="/designs" className="btn-primary mt-5 inline-flex">
-            Browse the gallery
-          </Link>
+        <div className="mt-8">
+          <EmptyState
+            icon={Package}
+            title="No orders yet."
+            body="When an enquiry becomes a quotation and you accept it, the order appears here with its own timeline — digital files and physical handwork tracked separately."
+            action={{ href: "/designs", label: "Browse the gallery" }}
+            secondary={{ href: "/request", label: "Start a custom request" }}
+          />
         </div>
       ) : (
         <ul className="mt-8 space-y-4">

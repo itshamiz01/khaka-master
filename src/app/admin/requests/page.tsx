@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { Inbox } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { formatDate, inrRange, titleCase } from "@/lib/format";
@@ -62,12 +63,14 @@ export default async function AdminRequests() {
       )}
 
       {requests.length === 0 ? (
-        <div className="mt-6 rounded-xl2 border border-dashed border-line bg-pearl/60 px-6 py-16 text-center">
-          <Inbox className="mx-auto h-6 w-6 text-gold-dark" aria-hidden />
-          <p className="mt-3 font-display text-xl">No requests yet</p>
-          <p className="mx-auto mt-1 max-w-[40ch] text-sm text-muted">
-            When a customer sends a custom order, it lands here with their references attached.
-          </p>
+        <div className="mt-6">
+          <EmptyState
+            icon={Inbox}
+            title="No requests yet"
+            body="When a customer sends a custom order it lands here with their references attached. Until then, a good next step is to share a design on WhatsApp so people know what to ask for."
+            action={{ href: "/admin/designs", label: "Pick a design to share" }}
+            secondary={{ href: "/designs", label: "See the public catalogue" }}
+          />
         </div>
       ) : (
         <ul className="mt-5 space-y-3">

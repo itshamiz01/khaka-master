@@ -239,7 +239,8 @@ export default async function AdminOverview() {
                 </p>
               </div>
             ) : (
-              <table className="w-full text-left text-[12px]">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-[12px]">
                 <thead className="border-y border-line/70 bg-ivory/50 text-[10px] uppercase tracking-[0.12em] text-muted">
                   <tr>
                     <th className="px-5 py-2.5 font-medium">Enquiry</th>
@@ -267,6 +268,7 @@ export default async function AdminOverview() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </section>
         </div>

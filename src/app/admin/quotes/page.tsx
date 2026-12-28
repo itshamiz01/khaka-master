@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { FileText, Wallet } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { listQuotes } from "@/lib/queries";
@@ -45,16 +46,14 @@ export default async function AdminQuotesPage({
       </div>
 
       {quotes.length === 0 ? (
-        <div className="mt-6 rounded-xl2 border border-dashed border-line bg-pearl/60 px-6 py-16 text-center">
-          <Wallet className="mx-auto h-6 w-6 text-muted" aria-hidden />
-          <p className="mt-3 font-display text-2xl">No quotations yet.</p>
-          <p className="mx-auto mt-2 max-w-[46ch] text-sm text-graphite">
-            Quotations are built from a customer enquiry. The builder itself is the next thing on the
-            list — until it exists, quoting happens on WhatsApp and gets recorded here.
-          </p>
-          <Link href="/admin/requests" className="btn-ghost mt-5 inline-flex">
-            Open enquiries
-          </Link>
+        <div className="mt-6">
+          <EmptyState
+            icon={Wallet}
+            title="No quotations yet."
+            body="Quotations are built from a customer enquiry. The builder is the next milestone — until it exists, quoting happens on WhatsApp and gets recorded here."
+            action={{ href: "/admin/requests", label: "Open enquiries" }}
+            secondary={{ href: "/designs", label: "Open the catalogue" }}
+          />
         </div>
       ) : (
         <div className="mt-6 space-y-3">

@@ -1,4 +1,5 @@
 import { Users } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { requireAdmin } from "@/lib/auth";
 import { listCustomers } from "@/lib/queries";
 import { Pager } from "@/components/pager";
@@ -44,17 +45,18 @@ export default async function AdminCustomersPage({
       </div>
 
       {customers.length === 0 ? (
-        <div className="mt-6 rounded-xl2 border border-dashed border-line bg-pearl/60 px-6 py-16 text-center">
-          <Users className="mx-auto h-6 w-6 text-muted" aria-hidden />
-          <p className="mt-3 font-display text-2xl">No customers yet.</p>
-          <p className="mx-auto mt-2 max-w-[46ch] text-sm text-graphite">
-            Everyone who signs up appears here automatically — the profile row is created by a database
-            trigger, not by application code, so no signup can be missed.
-          </p>
+        <div className="mt-6">
+          <EmptyState
+            icon={Users}
+            title="No customers yet."
+            body="Everyone who signs up appears here automatically — the profile row is created by a database trigger, not by application code, so no signup can be missed."
+            action={{ href: "/designs", label: "Open the public catalogue" }}
+            secondary={{ href: "/admin/orders", label: "See orders" }}
+          />
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-xl2 border border-line/80 bg-pearl">
-          <table className="w-full text-left text-[12px]">
+        <div className="mt-6 overflow-x-auto rounded-xl2 border border-line/80 bg-pearl">
+          <table className="w-full min-w-[560px] text-left text-[12px]">
             <thead className="border-b border-line/70 bg-ivory/60 text-[10px] uppercase tracking-[0.12em] text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Customer</th>

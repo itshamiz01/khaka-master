@@ -170,9 +170,15 @@ export default async function ProfilePage() {
             })}
           </div>
         ) : (
-          <p className="mt-3 rounded-xl2 border border-dashed border-line bg-pearl/60 px-4 py-8 text-center text-[13px] text-graphite">
-            Tap the heart on any design and it will wait here.
-          </p>
+          <div className="mt-3 rounded-xl2 border border-dashed border-line bg-pearl/60 px-4 py-8 text-center">
+            <Heart className="mx-auto h-5 w-5 text-gold-dark" aria-hidden />
+            <p className="mt-2 text-[13px] text-graphite">
+              Tap the heart on any design and it will wait here.
+            </p>
+            <Link href="/designs" className="btn-ghost mt-4 text-xs">
+              Find something to save
+            </Link>
+          </div>
         )}
       </section>
     </div>

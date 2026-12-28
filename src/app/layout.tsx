@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HideOnAdmin>
           <SiteHeader />
         </HideOnAdmin>
-        <main id="main" className="flex-1 pb-20 md:pb-0">
+        <main id="main" className="page-enter flex-1 pb-20 md:pb-0">
           {children}
         </main>
         <HideOnAdmin>
