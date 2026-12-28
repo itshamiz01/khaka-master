@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { Inbox } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
+import { formatDate, inrRange, titleCase } from "@/lib/format";
+
+export const metadata = { title: "Requests" };
+
+const STATUS_STYLE: Record<string, string> = {
+  submitted: "bg-gold-wash text-gold-dark",
+  quoted: "bg-emerald-light text-emerald",
+  accepted: "bg-emerald-light text-emerald",
+  converted: "bg-emerald-light text-emerald",
+  rejected: "bg-sand text-muted",
+  expired: "bg-sand text-muted",
+  draft: "bg-sand text-muted",
+};
+
+export default async function AdminRequests() {
+  const { supabase } = await requireAdmin();
+
+  const { data, error } = await supabase
+    .from("custom_requests")
+    .select(
+      "id,title,garment_type,fabric,colour,quantity,status,budget_min_paise,budget_max_paise,deadline,notes,created_at," +
+        "profiles!custom_requests_customer_id_fkey(full_name,phone,email)," +
+        "request_media(id,kind,storage_path)",
+    )
+    .order("created_at", { ascending: false });
+
+  const requests = (data ?? []) as unknown as {
+    id: string;
+    title: string | null;
+    garment_type: string | null;
+    fabric: string | null;
+    colour: string | null;
+    quantity: number;
+    status: string;
+    budget_min_paise: number | null;
+    budget_max_paise: number | null;
+    deadline: string | null;
+    notes: string | null;
+    created_at: string;
+    profiles: { full_name: string | null; phone: string | null; email: string | null } | null;
+    request_media: { id: string; kind: string; storage_path: string }[];
+  }[];
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl">Requests</h2>
+          <p className="mt-0.5 text-sm text-muted">
+            {requests.filter((r) => r.status === "submitted").length} awaiting a quote
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <p className="mt-4 rounded-xl border border-wine/20 bg-wine/5 px-4 py-3 text-xs text-wine">
+          Could not load requests: {error.message}
+        </p>
+      )}
+
+      {requests.length === 0 ? (
+        <div className="mt-6 rounded-xl2 border border-dashed border-line bg-pearl/60 px-6 py-16 text-center">
+          <Inbox className="mx-auto h-6 w-6 text-gold-dark" aria-hidden />
+          <p className="mt-3 font-display text-xl">No requests yet</p>
+          <p className="mx-auto mt-1 max-w-[40ch] text-sm text-muted">
+            When a customer sends a custom order, it lands here with their references attached.
+          </p>
+        </div>
+      ) : (
+        <ul className="mt-5 space-y-3">
+          {requests.map((request) => (
+            <li key={request.id} className="rounded-xl2 border border-line bg-pearl p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {request.title || `${titleCase(request.garment_type)} request`}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {request.profiles?.full_name || "Customer"}
+                    {request.profiles?.phone ? ` · ${request.profiles.phone}` : ""}
+                    {" · "}
+                    {formatDate(request.created_at)}
+                  </p>
+                </div>
+                <span className={`rounded-full px-2.5 py-1 text-[11px] ${STATUS_STYLE[request.status] ?? "bg-sand text-muted"}`}>
+                  {request.status}
+                </span>
+              </div>
+
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
+                <div>
+                  <dt className="text-muted">Garment</dt>
+                  <dd>{titleCase(request.garment_type)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Quantity</dt>
+                  <dd>{request.quantity}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Budget</dt>
+                  <dd>{inrRange(request.budget_min_paise, request.budget_max_paise)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Needed by</dt>
+                  <dd>{request.deadline ? formatDate(request.deadline) : "Not set"}</dd>
+                </div>
+              </dl>
+
+              {request.notes && (
+                <p className="mt-3 rounded-lg bg-sand/50 px-3 py-2 text-xs leading-relaxed text-graphite">
+                  {request.notes}
+                </p>
+              )}
+
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-muted">
+                  {request.request_media.length} reference file{request.request_media.length === 1 ? "" : "s"}
+                </span>
+                {request.profiles?.phone && (
+                  <a
+                    href={`https://wa.me/91${request.profiles.phone.replace(/\D/g, "").slice(-10)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald underline underline-offset-4"
+                  >
+                    WhatsApp customer
+                  </a>
+                )}
+                <span className="rounded-full bg-sand px-2 py-1 text-[10px] uppercase tracking-wider text-muted">
+                  Quote builder · M2
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="mt-6 text-xs text-muted">
+        Sending quotes, accepting payments and order tracking arrive in the next milestone — see{" "}
+        <Link href="/admin" className="underline underline-offset-4">the overview</Link>.
+      </p>
+    </div>
+  );
+}

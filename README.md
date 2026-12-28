@@ -6,11 +6,23 @@ A single-vendor ordering platform for a khaka/zari hand-embroidery artisan — d
 
 ## Status
 
-**Database provisioned and verified.** Postgres (Supabase, Mumbai) is live with 27 tables, RLS on every
-table, a seeded 42-category taxonomy, 12 demo designs and the order status machine — validated by
-`scripts/validate-schema.py` (22 behavioural checks, green).
+**M1 shipped.** Postgres (Supabase, Mumbai) is live with 27 tables, RLS everywhere, a 42-category
+taxonomy and 12 seeded designs; `scripts/validate-schema.py` runs 22 behavioural checks against it.
+The Next.js storefront and admin console are running: gallery with search and filters, design detail
+pages, email auth, custom request form with uploads, and admin design management.
 
-The Next.js application is **not built yet** — that is milestone M1.
+Next: **M2** — quote builder, measurements, collections, CRM notes.
+
+## Run locally
+
+```bash
+cp .env.example .env.local   # fill in Supabase URL + anon key (+ service role for admin tasks)
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+Admin console lives at `/admin`. On a fresh project, create the first admin user and claim the artisan
+row (see `docs/PLAN.md` §8).
 
 ## Documents
 
@@ -18,6 +30,7 @@ The Next.js application is **not built yet** — that is milestone M1.
 |---|---|
 | [`docs/PLAN.md`](docs/PLAN.md) | Product scope, architecture, data model, milestones M1–M6, frozen decisions |
 | [`docs/WORKING-AGREEMENT.md`](docs/WORKING-AGREEMENT.md) | How feature prompts are reviewed, and the Definition of Done |
+| [`docs/PROMPT-REVIEW.md`](docs/PROMPT-REVIEW.md) | Verdict on the "master prompt": what was accepted, rebuilt or refused, and where each feature lands |
 
 ## Repository layout
 

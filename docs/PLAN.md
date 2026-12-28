@@ -354,15 +354,30 @@ PWA install + offline gallery cache · SEO (design pages indexed, WhatsApp/socia
 
 ## 16. Current state (2026-12-28)
 
-Done and verified:
+### Database — done and verified
+- ✅ 4 migrations applied to the live project (`fakgmktbixndpesokqdk`, Mumbai).
+- ✅ **27 tables**, 14 enums, 48 RLS policies, 45 functions, 5 storage buckets — RLS on every public table.
+- ✅ Seed: 42 categories, 12 designs (58 facet links), 30 transitions, settings, one artisan.
+- ✅ `scripts/validate-schema.py` — throwaway local Postgres, **22 behavioural checks green**
+  (illegal status jumps blocked, shipping blocked with a balance outstanding, payment idempotency,
+  quote acceptance only via RPC, signup auto-creates a profile, full-text search).
 
-- ✅ 4 migrations in `supabase/migrations/`, applied to the live project (`fakgmktbixndpesokqdk`, Mumbai).
-- ✅ **27 tables**, 14 enums, 48 RLS policies, 45 functions, 5 storage buckets — **every public table has RLS on**.
-- ✅ Seed: 42 categories, 12 demo designs (58 facet links), 30 legal status transitions, site settings, one artisan row.
-- ✅ `scripts/validate-schema.py` spins up a throwaway local Postgres, applies every migration + seed, and asserts **22 behaviours** (status machine blocks illegal jumps, shipping is blocked with a balance outstanding, payment capture recalculates `paid_paise`, duplicate idempotency keys are rejected, quote acceptance works only through the RPC, signup auto-creates a profile, full-text search works). Green.
-- ✅ Keys in `.env.local` (gitignored); `.env.example` documents what's needed.
+### Application — M1 shipped
+- ✅ Next.js 15 + TypeScript + Tailwind, mobile-first, deployed preview.
+- ✅ Storefront: editorial home, occasion collections, trending/latest/premium, gallery with search +
+  garment/placement/work/motif facets + sort + pagination, design detail with specs, related designs,
+  WhatsApp and “request a quote” CTAs.
+- ✅ Auth: email + password via Supabase (phone captured on the profile). Google is a config step.
+- ✅ Custom request form with multi-file upload to Storage and rupee→paise conversion at the boundary.
+- ✅ Admin console: overview KPIs, design list with publish toggle, create/edit design with photo upload,
+  request inbox.
+- ✅ 6 catalogue photos (generated placeholders, ~150 KB each — real photos replace them in M1 handover).
+- ⚠️ **Preview limitation:** this sandbox has no egress to Supabase, so server-side reads fall back to a
+  snapshot of the same seed with a visible “Preview data” banner. On Vercel the live database is used.
+  This is the one thing I could not verify end-to-end from here.
 
-Not started: the Next.js app itself. That is M1.
+### Not built
+Quote builder, order pipeline, payments, chat (M2–M4). Inventory, loyalty, analytics (M4–M5).
 
 ## 17. Next step
 

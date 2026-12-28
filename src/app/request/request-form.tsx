@@ -1,0 +1,274 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, ImagePlus, Loader2, X } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { submitRequest } from "@/app/actions";
+
+type Category = { slug: string; name: string; kind: string };
+
+const MAX_FILES = 6;
+const MAX_BYTES = 20 * 1024 * 1024;
+
+export function RequestForm({
+  categories,
+  presetDesign,
+}: {
+  categories: Category[];
+  presetDesign?: string;
+}) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const garments = categories.filter((c) => c.kind === "garment");
+
+  function addFiles(incoming: FileList | null) {
+    if (!incoming) return;
+    const next = [...files];
+    for (const file of Array.from(incoming)) {
+      if (next.length >= MAX_FILES) break;
+      if (file.size > MAX_BYTES) {
+        setError(`${file.name} is larger than 20 MB.`);
+        continue;
+      }
+      next.push(file);
+    }
+    setFiles(next);
+  }
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const supabase = createClient();
+
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        setError("Your session expired. Please sign in again.");
+        setBusy(false);
+        return;
+      }
+
+      const uploaded: string[] = [];
+      for (const [index, file] of files.entries()) {
+        setProgress(`Uploading ${index + 1} of ${files.length}…`);
+        const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from("requests")
+          .upload(path, file, { cacheControl: "3600", upsert: false });
+        if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+        uploaded.push(path);
+      }
+
+      formData.set("media_paths", uploaded.join(","));
+      setProgress("Sending your request…");
+
+      const result = await submitRequest(formData);
+      if (!result.ok) {
+        setError(result.error);
+        setBusy(false);
+        setProgress(null);
+        return;
+      }
+
+      setDone(result.requestId);
+      form.reset();
+      setFiles([]);
+      setProgress(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setProgress(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="mt-8 max-w-xl rounded-xl2 border border-emerald/25 bg-emerald-light p-6 sm:p-8">
+        <CheckCircle2 className="h-6 w-6 text-emerald" aria-hidden />
+        <h2 className="mt-3 text-2xl">Request received</h2>
+        <p className="mt-2 text-sm leading-relaxed text-graphite">
+          We&apos;ve got it. You&apos;ll receive a written quote — cost, advance, production time and
+          delivery date — usually within 24 hours. You can follow it from your account.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link href="/account" className="btn-primary">View my requests</Link>
+          <Link href="/designs" className="btn-ghost">Keep browsing</Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_.85fr]">
+      <div className="space-y-5">
+        {presetDesign && (
+          <p className="rounded-xl border border-gold/30 bg-gold-wash/70 px-4 py-3 text-xs text-graphite">
+            Requesting based on design <strong className="font-medium">{presetDesign}</strong>. Tell us
+            what to change — colour, size, or a different motif.
+          </p>
+        )}
+
+        <div>
+          <label className="label" htmlFor="title">What is this for?</label>
+          <input
+            id="title"
+            name="title"
+            className="field"
+            placeholder="Bridal lehenga blouse — daughter's wedding"
+            maxLength={120}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="garment_type">Garment *</label>
+            <select id="garment_type" name="garment_type" required className="field" defaultValue="">
+              <option value="" disabled>Select garment</option>
+              {garments.map((g) => (
+                <option key={g.slug} value={g.slug}>{g.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="quantity">Quantity *</label>
+            <input
+              id="quantity"
+              name="quantity"
+              type="number"
+              min={1}
+              max={200}
+              defaultValue={1}
+              required
+              className="field"
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="fabric">Fabric</label>
+            <input id="fabric" name="fabric" className="field" placeholder="Raw silk, georgette…" />
+          </div>
+          <div>
+            <label className="label" htmlFor="colour">Fabric colour</label>
+            <input id="colour" name="colour" className="field" placeholder="Deep maroon, ivory…" />
+          </div>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="size_details">Size / measurements</label>
+          <textarea
+            id="size_details"
+            name="size_details"
+            rows={2}
+            className="field resize-y"
+            placeholder="Blouse 38, sleeve 10 in, or your usual size"
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="label" htmlFor="budget_min">Budget from (₹)</label>
+            <input id="budget_min" name="budget_min" inputMode="numeric" className="field" placeholder="2500" />
+          </div>
+          <div>
+            <label className="label" htmlFor="budget_max">Budget to (₹)</label>
+            <input id="budget_max" name="budget_max" inputMode="numeric" className="field" placeholder="4000" />
+          </div>
+          <div>
+            <label className="label" htmlFor="deadline">Need it by</label>
+            <input id="deadline" name="deadline" type="date" className="field" />
+          </div>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="notes">Anything else we should know?</label>
+          <textarea
+            id="notes"
+            name="notes"
+            rows={4}
+            className="field resize-y"
+            placeholder="Occasion, work density you like, references you've seen, delivery city…"
+          />
+        </div>
+      </div>
+
+      <aside className="space-y-5">
+        <div className="card p-5">
+          <p className="label mb-2">Reference images</p>
+          <label
+            htmlFor="references"
+            className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-sand/40 px-4 py-8 text-center transition-colors hover:border-gold"
+          >
+            <ImagePlus className="h-5 w-5 text-gold-dark" aria-hidden />
+            <span className="text-sm font-medium">Add photos or sketches</span>
+            <span className="text-[11px] text-muted">JPG, PNG or PDF · up to 6 files, 20 MB each</span>
+            <input
+              id="references"
+              type="file"
+              multiple
+              accept="image/*,application/pdf"
+              className="sr-only"
+              onChange={(e) => addFiles(e.target.files)}
+            />
+          </label>
+
+          {files.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {files.map((file, index) => (
+                <li
+                  key={`${file.name}-${index}`}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-sand/50 px-3 py-2 text-xs"
+                >
+                  <span className="truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${file.name}`}
+                    onClick={() => setFiles(files.filter((_, i) => i !== index))}
+                    className="rounded-full p-1 text-muted hover:text-wine"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-xl2 border border-line bg-pearl p-5 text-xs leading-relaxed text-graphite">
+          <p className="font-medium text-ink">What happens next</p>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-muted">
+            <li>We check the reference and fabric constraints.</li>
+            <li>You receive a written quote with advance and delivery date.</li>
+            <li>Work begins after you accept and pay the advance.</li>
+          </ol>
+        </div>
+
+        {error && (
+          <p role="alert" className="rounded-xl border border-wine/20 bg-wine/5 px-3.5 py-2.5 text-xs text-wine">
+            {error}
+          </p>
+        )}
+        {progress && <p role="status" className="text-xs text-muted">{progress}</p>}
+
+        <button type="submit" disabled={busy} className="btn-primary w-full">
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          Send request
+        </button>
+        <p className="text-center text-[11px] text-muted">
+          No payment is taken now. You only pay after accepting a quote.
+        </p>
+      </aside>
+    </form>
+  );
+}
