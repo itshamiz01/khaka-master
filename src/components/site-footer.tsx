@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { MessageCircle, Phone, MapPin } from "lucide-react";
+import { formatPhone, supportPhone, telUrl, whatsappUrl } from "@/lib/contact";
 
 export function SiteFooter() {
-  const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "910000000000";
+  const whatsapp = whatsappUrl();
+  const phone = telUrl();
+  const phoneLabel = supportPhone();
 
   return (
     <footer className="mt-20 border-t border-line bg-sand/40">
@@ -37,16 +40,20 @@ export function SiteFooter() {
         <div>
           <p className="eyebrow">Talk to us</p>
           <ul className="mt-3 space-y-2.5 text-sm text-graphite">
-            <li>
-              <a className="inline-flex items-center gap-2 hover:text-ink" href={`https://wa.me/${whatsapp}`}>
-                <MessageCircle className="h-4 w-4 text-emerald" aria-hidden /> WhatsApp
-              </a>
-            </li>
-            <li>
-              <a className="inline-flex items-center gap-2 hover:text-ink" href="tel:+910000000000">
-                <Phone className="h-4 w-4 text-gold-dark" aria-hidden /> +91 00000 00000
-              </a>
-            </li>
+            {whatsapp && (
+              <li>
+                <a className="inline-flex items-center gap-2 hover:text-ink" href={whatsapp}>
+                  <MessageCircle className="h-4 w-4 text-emerald" aria-hidden /> WhatsApp
+                </a>
+              </li>
+            )}
+            {phone && phoneLabel && (
+              <li>
+                <a className="inline-flex items-center gap-2 hover:text-ink" href={phone}>
+                  <Phone className="h-4 w-4 text-gold-dark" aria-hidden /> {formatPhone(phoneLabel)}
+                </a>
+              </li>
+            )}
             <li className="inline-flex items-center gap-2 text-muted">
               <MapPin className="h-4 w-4" aria-hidden /> Surat, Gujarat
             </li>

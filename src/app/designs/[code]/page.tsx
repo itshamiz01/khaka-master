@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getDesignByCode, getRelated } from "@/lib/queries";
 import { getProfile } from "@/lib/auth";
 import { coverOf, mediaUrl } from "@/lib/media";
+import { whatsappUrl } from "@/lib/contact";
 import { inr, inrRange, leadTime, titleCase } from "@/lib/format";
 import { DesignCard } from "@/components/design-card";
 import { SaveButton } from "@/components/save-button";
@@ -75,8 +76,7 @@ export default async function DesignPage({ params }: { params: Params }) {
       reference: media.reference,
       note: media.note,
     }));
-  const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "910000000000";
-  const shareText = encodeURIComponent(
+  const shareHref = whatsappUrl(
     `${design.title} (${design.code}) — ${inrRange(design.price_min_paise, design.price_max_paise)} · Khaka Master`,
   );
 
@@ -205,7 +205,7 @@ export default async function DesignPage({ params }: { params: Params }) {
               </Link>
             )}
             <a
-              href={`https://wa.me/${whatsapp}?text=${shareText}`}
+              href={shareHref!}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-ghost"

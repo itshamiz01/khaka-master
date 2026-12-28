@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { whatsappUrl } from "@/lib/contact";
 import { ArrowRight, BadgeCheck, Clock3, MapPin, Ruler, Scissors } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCategories, getPublishedCount, listDesigns } from "@/lib/queries";
@@ -272,14 +273,16 @@ export default async function HomePage() {
             <Link href="/request" className="btn-primary">
               Send a custom request
             </Link>
-            <a
-              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "910000000000"}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-ghost"
-            >
-              Chat on WhatsApp
-            </a>
+            {whatsappUrl() && (
+              <a
+                href={whatsappUrl()!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost"
+              >
+                Chat on WhatsApp
+              </a>
+            )}
           </div>
         </div>
       </section>

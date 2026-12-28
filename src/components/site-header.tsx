@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Menu, Phone, MessageCircle } from "lucide-react";
 import { getProfile } from "@/lib/auth";
+import { telUrl, whatsappUrl } from "@/lib/contact";
 import { signOut } from "@/app/actions";
 
 const NAV = [
@@ -12,7 +13,8 @@ const NAV = [
 
 export async function SiteHeader() {
   const profile = await getProfile();
-  const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "910000000000";
+  const whatsapp = whatsappUrl();
+  const phone = telUrl();
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/85 backdrop-blur-md">
@@ -42,22 +44,26 @@ export async function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <a
-            href={`https://wa.me/${whatsapp}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden items-center gap-2 rounded-full border border-line bg-pearl px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-gold sm:inline-flex"
-          >
-            <MessageCircle className="h-4 w-4 text-emerald" aria-hidden />
-            WhatsApp
-          </a>
-          <a
-            href="tel:+910000000000"
-            className="hidden rounded-full p-2.5 text-graphite transition-colors hover:bg-sand/70 hover:text-ink sm:inline-flex"
-            aria-label="Call the atelier"
-          >
-            <Phone className="h-4 w-4" aria-hidden />
-          </a>
+          {whatsapp && (
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-2 rounded-full border border-line bg-pearl px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-gold sm:inline-flex"
+            >
+              <MessageCircle className="h-4 w-4 text-emerald" aria-hidden />
+              WhatsApp
+            </a>
+          )}
+          {phone && (
+            <a
+              href={phone}
+              className="hidden rounded-full p-2.5 text-graphite transition-colors hover:bg-sand/70 hover:text-ink sm:inline-flex"
+              aria-label="Call the atelier"
+            >
+              <Phone className="h-4 w-4" aria-hidden />
+            </a>
+          )}
 
           {profile ? (
             <div className="hidden items-center gap-1.5 sm:flex">

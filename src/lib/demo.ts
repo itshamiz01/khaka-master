@@ -417,8 +417,8 @@ export const demoArtisan: Artisan = {
   state: "Gujarat",
   about:
     "Hand-drawn khaka tracing and zari-aari embroidery work for bridal and boutique collections. Pan-India delivery.",
-  whatsapp: "910000000000",
-  phone: "910000000000",
+  whatsapp: "919068397010",
+  phone: "919068397010",
   advance_percent: 50,
   accepting_orders: true,
   rating_avg: 4.9,
