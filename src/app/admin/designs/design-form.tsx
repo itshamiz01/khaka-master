@@ -9,6 +9,16 @@ import { saveDesign } from "@/app/actions";
 import type { Category, Design } from "@/lib/types";
 import { coverOf, mediaUrl } from "@/lib/media";
 
+type PatternDraft = {
+  id?: string;
+  path: string;
+  label: string;
+  reference: string;
+  note: string;
+  file?: File;
+  preview?: string;
+};
+
 export function DesignForm({
   categories,
   initial,
@@ -20,6 +30,21 @@ export function DesignForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [patterns, setPatterns] = useState<PatternDraft[]>(
+    initial
+      ? (initial.design_media ?? [])
+          .filter((media) => !media.is_cover)
+          .slice()
+          .sort((a, b) => a.sort - b.sort)
+          .map((media) => ({
+            id: media.id,
+            path: media.storage_path,
+            label: media.label ?? "",
+            reference: media.reference ?? "",
+            note: media.note ?? "",
+          }))
+      : [],
+  );
   const [preview, setPreview] = useState<string | null>(
     initial ? (coverOf(initial) ? mediaUrl(coverOf(initial)!.storage_path) : null) : null,
   );
@@ -31,6 +56,20 @@ export function DesignForm({
   const motifs = categories.filter((c) => c.kind === "motif");
   const placements = categories.filter((c) => c.kind === "placement");
   const works = categories.filter((c) => c.kind === "work");
+
+  function updatePattern(index: number, patch: Partial<PatternDraft>) {
+    setPatterns((current) => current.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  }
+
+  function movePattern(index: number, delta: number) {
+    setPatterns((current) => {
+      const next = [...current];
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return current;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,6 +96,35 @@ export function DesignForm({
         coverPath = path;
       }
 
+      // New pattern files are uploaded first, then referenced by path.
+      const resolvedPatterns: {
+        id?: string;
+        path: string;
+        label: string;
+        reference: string;
+        note: string;
+      }[] = [];
+
+      for (const pattern of patterns) {
+        let path = pattern.path;
+        if (pattern.file) {
+          const ext = pattern.file.name.split(".").pop()?.toLowerCase() || "jpg";
+          const uploadPath = `${user.id}/patterns/${crypto.randomUUID()}.${ext}`;
+          const { error: uploadError } = await supabase.storage
+            .from("designs")
+            .upload(uploadPath, pattern.file, { cacheControl: "86400", upsert: false });
+          if (uploadError) throw new Error(`Pattern upload failed: ${uploadError.message}`);
+          path = uploadPath;
+        }
+        resolvedPatterns.push({
+          id: pattern.id,
+          path,
+          label: pattern.label,
+          reference: pattern.reference,
+          note: pattern.note,
+        });
+      }
+
       const result = await saveDesign({
         id: initial?.id,
         code: initial?.code ?? "",
@@ -74,6 +142,7 @@ export function DesignForm({
         is_premium: premium,
         is_published: published,
         cover_path: coverPath,
+        patterns: resolvedPatterns,
       });
 
       if (!result.ok) throw new Error(result.error);
@@ -217,6 +286,128 @@ export function DesignForm({
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
             A sharp phone photo beats a pretty one. Shoot in daylight, fabric flat, no flash.
           </p>
+        </div>
+
+        <div className="rounded-xl2 border border-line bg-pearl p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Individual patterns</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+                The motifs inside the hero image — neckline, vines, borders, butis. Order here is the
+                order customers see.
+              </p>
+            </div>
+            <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-graphite">
+              {patterns.length}
+            </span>
+          </div>
+
+          {patterns.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {patterns.map((pattern, index) => (
+                <li key={pattern.id ?? pattern.path} className="rounded-xl border border-line bg-ivory/70 p-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-sand">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={pattern.preview ?? mediaUrl(pattern.path)}
+                        alt={pattern.label || `Pattern ${index + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <input
+                        aria-label={`Pattern ${index + 1} name`}
+                        value={pattern.label}
+                        onChange={(event) => updatePattern(index, { label: event.target.value })}
+                        placeholder="Neckline scallop"
+                        className="field px-2.5 py-1.5 text-xs"
+                      />
+                      <input
+                        aria-label={`Pattern ${index + 1} reference`}
+                        value={pattern.reference}
+                        onChange={(event) => updatePattern(index, { reference: event.target.value })}
+                        placeholder="KM-XXX-0000-P01"
+                        className="field px-2.5 py-1.5 text-[11px]"
+                      />
+                      <input
+                        aria-label={`Pattern ${index + 1} description`}
+                        value={pattern.note}
+                        onChange={(event) => updatePattern(index, { note: event.target.value })}
+                        placeholder="One line the customer will read"
+                        className="field px-2.5 py-1.5 text-[11px]"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        onClick={() => movePattern(index, -1)}
+                        disabled={index === 0}
+                        aria-label="Move pattern up"
+                        className="rounded border border-line px-1.5 py-0.5 text-[10px] text-graphite disabled:opacity-30"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => movePattern(index, 1)}
+                        disabled={index === patterns.length - 1}
+                        aria-label="Move pattern down"
+                        className="rounded border border-line px-1.5 py-0.5 text-[10px] text-graphite disabled:opacity-30"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPatterns((current) => current.filter((_, i) => i !== index))}
+                        aria-label={`Remove pattern ${index + 1}`}
+                        className="rounded border border-line px-1.5 py-0.5 text-[10px] text-wine"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-ivory/60 px-3 py-3 text-[11px] text-graphite transition-colors hover:border-gold hover:text-ink">
+            <ImagePlus className="h-4 w-4" aria-hidden />
+            Add pattern images
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(event) => {
+                const picked = Array.from(event.target.files ?? []);
+                if (!picked.length) return;
+                const files = picked.filter((file) => {
+                  const okType = ["image/jpeg", "image/png", "image/webp"].includes(file.type);
+                  const okSize = file.size <= 8 * 1024 * 1024;
+                  if (!okType) setError(`${file.name} is not a JPG, PNG or WebP.`);
+                  else if (!okSize) setError(`${file.name} is over 8 MB — resize it first.`);
+                  return okType && okSize;
+                });
+                if (!files.length) return;
+                setPatterns((current) => [
+                  ...current,
+                  ...files.map((file) => ({
+                    path: "",
+                    label: "",
+                    reference: "",
+                    note: "",
+                    file,
+                    preview: URL.createObjectURL(file),
+                  })),
+                ]);
+                event.target.value = "";
+              }}
+            />
+          </label>
         </div>
 
         {error && (

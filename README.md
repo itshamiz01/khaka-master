@@ -4,7 +4,15 @@
 
 A single-vendor ordering platform for a khaka/zari hand-embroidery artisan — design gallery, custom design requests, quotations, order tracking, and payments — built so it can open up to multiple artisans later without a rewrite.
 
-## Status
+## Pattern showcase
+
+Product pages list the individual patterns used in the design (stored as non-cover
+`design_media` rows with `label` / `reference` / `note` / `sort`). The admin form has a
+dedicated "Individual patterns" area: multi-upload, name, reference, description,
+reorder, remove. Designs with no pattern rows hide the section rather than inventing
+imagery — 15 of the 18 seeded designs are still waiting on real pattern crops.
+
+Status
 
 **Live URL:** <https://khaka-master.vercel.app> — this build reads the live database.
 (The in-sandbox dev preview can't reach Supabase and shows a "Preview data" banner instead.)

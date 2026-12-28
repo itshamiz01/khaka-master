@@ -19,6 +19,9 @@ export type DesignMedia = {
   height: number | null;
   is_cover: boolean;
   sort: number;
+  label?: string | null;
+  reference?: string | null;
+  note?: string | null;
 };
 
 export type Design = {

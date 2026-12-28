@@ -32,6 +32,35 @@ const media = (id: string, path: string, color: string, alt: string) => ({
   sort: 0,
 });
 
+
+/** Non-cover pattern rows — a mirror of the live design_media rows (label/reference/note). */
+const pattern = (
+  id: string,
+  path: string,
+  label: string,
+  reference: string,
+  note: string,
+  sort: number,
+) => ({
+  id,
+  kind: "photo" as const,
+  storage_path: path,
+  dominant_color: null,
+  alt_text: `${label} — ${reference}`,
+  width: 640,
+  height: 640,
+  is_cover: false,
+  sort,
+  label,
+  reference,
+  note,
+});
+
+const patternsFor = (slug: string, rows: [string, string, string][]) =>
+  rows.map(([label, reference, note], index) =>
+    pattern(`p-${slug}-${index + 1}`, `/catalogue/patterns/${slug}-p${index + 1}.jpg`, label, reference, note, index + 1),
+  );
+
 export const demoDesigns: Design[] = [
   {
     id: "demo-1001",
@@ -623,7 +652,33 @@ demoDesigns.push(
     complexity: item.complexity,
     file_formats: item.file_formats,
     is_available: true,
-    design_media: [media(`b2-${index}`, item.path, item.color, item.alt)],
+    design_media: [
+      media(`b2-${index}`, item.path, item.color, item.alt),
+      ...(item.code === "KM-KHK-1013"
+        ? patternsFor("khk-1013", [
+            ["Rose and buds", "KM-KHK-1013-P01", "Rose with bud tips, drawn where the neckline meets the shoulder."],
+            ["Climbing vine", "KM-KHK-1013-P02", "The vine that carries the roses up the back panel."],
+            ["Centre rose cluster", "KM-KHK-1013-P03", "Focal cluster sitting above the hem scallop."],
+            ["Scalloped hem border", "KM-KHK-1013-P04", "Repeating scallop with a small flower in each arch."],
+            ["Side vine", "KM-KHK-1013-P05", "Edge vine that turns the corner onto the side panel."],
+          ])
+        : []),
+      ...(item.code === "KM-KHK-1014"
+        ? patternsFor("khk-1014", [
+            ["Peacock pair", "KM-KHK-1014-P01", "Twin peacocks framing the central urn, tails held in jaal."],
+            ["Jaal lattice", "KM-KHK-1014-P02", "Background lattice — scale it to the pallu width."],
+            ["Paisley corner", "KM-KHK-1014-P03", "Paisley corner that closes the composition."],
+            ["Floral edge band", "KM-KHK-1014-P04", "Border band with a flower repeat along the pallu edge."],
+          ])
+        : []),
+      ...(item.code === "KM-ZAR-1016"
+        ? patternsFor("zar-1016", [
+            ["Neckline scallop", "KM-ZAR-1016-P01", "Gold scallop with a kundan stone set in each arch."],
+            ["Floral vine", "KM-ZAR-1016-P02", "Raised zari vine running across the back panel."],
+            ["Shoulder spray", "KM-ZAR-1016-P03", "Floral spray worked onto the shoulder and sleeve head."],
+          ])
+        : []),
+    ],
   })),
 );
 

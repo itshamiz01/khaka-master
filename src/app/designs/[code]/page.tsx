@@ -10,6 +10,7 @@ import { coverOf, mediaUrl } from "@/lib/media";
 import { inr, inrRange, leadTime, titleCase } from "@/lib/format";
 import { DesignCard } from "@/components/design-card";
 import { SaveButton } from "@/components/save-button";
+import { PatternShowcase, ProductHero, type GalleryItem } from "@/components/product-gallery";
 import { DataModeBanner } from "@/components/data-mode-banner";
 
 type Params = Promise<{ code: string }>;
@@ -41,6 +42,30 @@ export default async function DesignPage({ params }: { params: Params }) {
 
   const [related, profile] = await Promise.all([getRelated(supabase, design, 4), getProfile()]);
   const cover = coverOf(design);
+
+  const heroItem: GalleryItem | null = cover
+    ? {
+        id: cover.id,
+        src: mediaUrl(cover.storage_path, "large"),
+        alt: cover.alt_text || `${design.title} hand embroidery detail`,
+        label: design.title,
+        note: design.description ?? null,
+      }
+    : null;
+
+  // Patterns are every non-cover media row, in explicit sort order. No row, no section.
+  const patternItems: GalleryItem[] = (design.design_media ?? [])
+    .filter((media) => !media.is_cover)
+    .slice()
+    .sort((a, b) => a.sort - b.sort)
+    .map((media) => ({
+      id: media.id,
+      src: mediaUrl(media.storage_path),
+      alt: media.alt_text || media.label || `${design.title} pattern`,
+      label: media.label,
+      reference: media.reference,
+      note: media.note,
+    }));
   const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "910000000000";
   const shareText = encodeURIComponent(
     `${design.title} (${design.code}) — ${inrRange(design.price_min_paise, design.price_max_paise)} · Khaka Master`,
@@ -85,40 +110,12 @@ export default async function DesignPage({ params }: { params: Params }) {
       <div className="mt-5 grid gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-12">
         {/* Gallery */}
         <div>
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-sand shadow-soft">
-            {cover ? (
-              <Image
-                src={mediaUrl(cover.storage_path, "large")}
-                alt={cover.alt_text || `${design.title} hand embroidery detail`}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 620px"
-                className="object-cover"
-              />
-            ) : (
-              <div className="grid h-full place-items-center bg-gradient-to-br from-gold-wash to-sand">
-                <div className="text-center">
-                  <span className="font-display text-6xl text-ink/20">क</span>
-                  <p className="mt-2 text-xs uppercase tracking-[0.2em] text-ink/40">
-                    Photography coming soon
-                  </p>
-                </div>
-              </div>
-            )}
-            <span className="absolute left-4 top-4 rounded-full bg-ink/80 px-3 py-1.5 text-[11px] font-medium tracking-wider text-ivory backdrop-blur">
+          <div className="relative">
+            <ProductHero item={heroItem} title={design.title} />
+            <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-ink/80 px-3 py-1.5 text-[11px] font-medium tracking-wider text-ivory backdrop-blur">
               {design.code}
             </span>
           </div>
-
-          {design.design_media && design.design_media.length > 1 && (
-            <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
-              {design.design_media.map((media) => (
-                <div key={media.id} className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg">
-                  <Image src={mediaUrl(media.storage_path)} alt="" fill sizes="64px" className="object-cover" />
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Details */}
@@ -242,6 +239,12 @@ export default async function DesignPage({ params }: { params: Params }) {
           </p>
         </div>
       </div>
+
+      <PatternShowcase
+        patterns={patternItems}
+        title={design.title}
+        allowDownload={false}
+      />
 
       {related.length > 0 && (
         <section className="mt-20">

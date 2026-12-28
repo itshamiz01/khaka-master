@@ -109,6 +109,14 @@ type DesignInput = {
   is_premium: boolean;
   is_published: boolean;
   cover_path?: string;
+  /** Non-cover images: the individual patterns. Order of the array is display order. */
+  patterns?: {
+    id?: string;
+    path: string;
+    label?: string;
+    reference?: string;
+    note?: string;
+  }[];
 };
 
 export type DesignResult = { ok: true; code: string } | { ok: false; error: string };
@@ -181,10 +189,52 @@ export async function saveDesign(input: DesignInput): Promise<DesignResult> {
     });
   }
 
+  // Patterns: keep rows the admin kept (with edited labels), insert new ones,
+  // delete the ones removed in the form, and rewrite sort to match the UI order.
+  if (input.patterns) {
+    const { data: existing, error: patternError } = await supabase
+      .from("design_media")
+      .select("id, storage_path")
+      .eq("design_id", designId!)
+      .eq("is_cover", false);
+    if (patternError) return { ok: false, error: patternError.message };
+
+    const keptIds = new Set(input.patterns.map((item) => item.id).filter(Boolean) as string[]);
+    const removed = (existing ?? []).filter((row) => !keptIds.has(row.id as string));
+    if (removed.length) {
+      const { error } = await supabase
+        .from("design_media")
+        .delete()
+        .in("id", removed.map((row) => row.id as string));
+      if (error) return { ok: false, error: error.message };
+    }
+
+    for (const [index, item] of input.patterns.entries()) {
+      const values = {
+        label: item.label?.trim() || null,
+        reference: item.reference?.trim() || null,
+        note: item.note?.trim() || null,
+        sort: index + 1,
+        is_cover: false,
+      };
+
+      if (item.id) {
+        const { error } = await supabase.from("design_media").update(values).eq("id", item.id);
+        if (error) return { ok: false, error: error.message };
+      } else {
+        const { error } = await supabase
+          .from("design_media")
+          .insert({ design_id: designId!, kind: "photo", storage_path: item.path, ...values });
+        if (error) return { ok: false, error: error.message };
+      }
+    }
+  }
+
   revalidatePath("/designs");
   revalidatePath("/");
   revalidatePath(`/designs/${input.code}`);
   revalidatePath("/admin/designs");
+  revalidatePath(`/admin/designs/${designId}`);
   return { ok: true, code: input.code };
 }
 

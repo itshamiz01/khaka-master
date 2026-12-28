@@ -49,7 +49,7 @@ async function safe<T>(label: string, run: () => Promise<T>, fallback: () => T):
 }
 
 const DESIGN_SELECT =
-  "*, design_media(id,kind,storage_path,dominant_color,alt_text,width,height,is_cover,sort)";
+  "*, design_media(id,kind,storage_path,dominant_color,alt_text,width,height,is_cover,sort,label,reference,note)";
 
 const PAGE_SIZE = 12;
 

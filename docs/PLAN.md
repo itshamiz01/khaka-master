@@ -296,6 +296,10 @@ Each milestone is independently shippable and has an acceptance test you can per
 Next.js app + Supabase schema/RLS/seed · home gallery · design detail · category filters + search · admin login · design CRUD with media upload · English UI with i18n plumbing · deploy to Vercel.
 **Acceptance:** Friend uploads 10 designs from his phone in <10 min; a stranger opens a shared WhatsApp link and sees the design with correct photos, price range and lead time on mobile.
 
+### M1.6 — Pattern showcase (done)
+Every product detail page now carries the individual khakas behind it. Patterns live in the existing `design_media` table as non-cover rows (`label`, `reference`, `note`, `sort`) — no parallel table. Detail page: hero with fullscreen viewer, then "Design patterns used in this product" as a responsive card grid with a shared lightbox (zoom, prev/next, swipe, Esc). Admin: a second upload area, multi-file add, per-pattern name/reference/description, reorder, remove. No emoji/placeholder art: a design with no pattern rows simply hides the section.
+**Acceptance:** A design with patterns shows them named and numbered; a design without any shows no section and no invented images; admin can add, relabel, reorder and delete patterns, and the page reflects it after save.
+
 ### M2 — Requests & quotes (the money path)
 Custom request flow with uploads · admin request inbox · quote builder (amount, advance, days, delivery date) · accept/reject · quote → order conversion · in-app notifications + WhatsApp share links.
 **Acceptance:** You complete a real enquiry end-to-end as a customer, and the admin sees it, quotes it, and the customer accepts — with the order appearing in both dashboards.

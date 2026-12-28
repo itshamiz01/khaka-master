@@ -15,7 +15,7 @@ export default async function EditDesignPage({ params }: { params: Promise<{ id:
 
   const { data } = await supabase
     .from("designs")
-    .select("*, design_media(id,kind,storage_path,dominant_color,alt_text,width,height,is_cover,sort)")
+    .select("*, design_media(id,kind,storage_path,dominant_color,alt_text,width,height,is_cover,sort,label,reference,note)")
     .eq("id", id)
     .maybeSingle();
 
