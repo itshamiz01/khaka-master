@@ -22,11 +22,14 @@ export function PatternSlides({
   designCode,
   title,
   allowDownload = false,
+  concept = false,
 }: {
   patterns: GalleryItem[];
   designCode: string;
   title: string;
   allowDownload?: boolean;
+  /** True when these are spec-drawn concept sheets, not atelier-verified originals. */
+  concept?: boolean;
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(0);
@@ -81,14 +84,19 @@ export function PatternSlides({
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-2xl">
-          <p className="eyebrow">What you actually receive</p>
+          <p className="eyebrow">Section B · the patterns</p>
           <h2 id="khaka-heading" className="mt-1.5 font-display text-2xl leading-tight sm:text-3xl">
-            The khaka patterns this design is made from
+            Complete Khaka Patterns Included
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-graphite">
-            Every original pattern in the set, in the atelier&rsquo;s own order — {title} ({designCode}).
-            Swipe, or use the arrows, to see the whole set.
+            Explore all the original Khaka patterns required to recreate this finished design —{" "}
+            {title} ({designCode}). Swipe, or use the arrows, to see the whole set.
           </p>
+          {concept && (
+            <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-gold/50 bg-gold-wash/60 px-3 py-1 text-[11px] font-medium text-gold-dark">
+              Concept sheets — drawn from this design&rsquo;s specification, awaiting atelier verification
+            </p>
+          )}
         </div>
         <span className="rounded-full border border-line bg-pearl px-3 py-1.5 text-[11px] text-muted">
           {count} {count === 1 ? "khaka" : "khakas"} in this set

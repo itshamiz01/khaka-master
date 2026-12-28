@@ -76,6 +76,26 @@ describe("khakaSetOf — what may be shown to a customer", () => {
     expect(set.showPatterns).toBe(false);
   });
 
+  it("shows concept sheets only under the concept label, never as verified", () => {
+    const set = khakaSetOf(
+      design({ patterns_verified: false, patterns_concept: true, design_media: [pattern("a"), pattern("b")] }),
+    );
+    expect(set.state).toBe("concept");
+    expect(set.count).toBe(2);
+    expect(set.showPatterns).toBe(true);
+    expect(set.customerNote.toLowerCase()).toContain("concept");
+    expect(setReadiness(design({ patterns_verified: false, patterns_concept: true, design_media: [pattern("a")] })).ready).toBe(
+      false,
+    );
+  });
+
+  it("does not dress a concept set up as verified when the atelier signs it off", () => {
+    const set = khakaSetOf(
+      design({ patterns_verified: true, patterns_concept: true, design_media: [pattern("a")] }),
+    );
+    expect(set.state).toBe("ready");
+  });
+
   it("flags a verified design whose files are missing instead of claiming a set", () => {
     const set = khakaSetOf(design({ patterns_verified: true, design_media: [photo("only-photo")] }));
     expect(set.state).toBe("incomplete");

@@ -54,6 +54,8 @@ export type Design = {
   is_available?: boolean;
   /** The atelier has confirmed the attached patterns are the real, complete set. */
   patterns_verified?: boolean;
+  /** Concept sheets drawn from the design spec, not yet atelier-verified. */
+  patterns_concept?: boolean | null;
   patterns_verified_at?: string | null;
   design_media?: DesignMedia[];
 };
