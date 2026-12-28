@@ -52,6 +52,9 @@ export type Design = {
   complexity?: Complexity;
   file_formats?: string[];
   is_available?: boolean;
+  /** The atelier has confirmed the attached patterns are the real, complete set. */
+  patterns_verified?: boolean;
+  patterns_verified_at?: string | null;
   design_media?: DesignMedia[];
 };
 
@@ -85,6 +88,26 @@ export type PublicProfile = {
   locale: string;
 };
 
+/** One pattern inside a purchased set, as recorded at the moment of purchase. */
+export type KhakaManifestPattern = {
+  id: string;
+  label: string | null;
+  reference: string | null;
+  storage_path: string | null;
+  sort: number;
+};
+
+/**
+ * The complete khaka set an order delivered, frozen when the order was created.
+ * Catalogue edits afterwards never rewrite what a customer was promised.
+ */
+export type KhakaManifest = {
+  design_code: string;
+  design_title: string;
+  captured_at: string;
+  patterns: KhakaManifestPattern[];
+};
+
 export type OrderRow = {
   id: string;
   order_no: string;
@@ -102,6 +125,7 @@ export type OrderRow = {
   customer_phone: string | null;
   design_code: string | null;
   design_title: string | null;
+  khaka_manifest?: KhakaManifest | null;
 };
 
 export type QuoteRow = {

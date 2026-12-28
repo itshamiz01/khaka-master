@@ -562,6 +562,7 @@ async function hydrateOrders(
       customer_phone: person?.phone ?? null,
       design_code: design?.code ?? null,
       design_title: design?.title ?? null,
+      khaka_manifest: (r.khaka_manifest as OrderRow["khaka_manifest"]) ?? null,
     };
   });
 }
@@ -577,7 +578,7 @@ export async function listOrders(
     let query = supabase
       .from("orders")
       .select(
-        "id,order_no,status,service_kind,delivery_method,total_paise,paid_paise,advance_paise,created_at,expected_delivery,tracking_no,customer_id,design_id",
+        "id,order_no,status,service_kind,delivery_method,total_paise,paid_paise,advance_paise,created_at,expected_delivery,tracking_no,customer_id,design_id,khaka_manifest",
         { count: "exact" },
       )
       .is("deleted_at", null)
@@ -834,4 +835,144 @@ export async function listQuotesForRequest(
     log.warn("data.fallback", { source: "listQuotesForRequest", err: errInfo(error) });
     return [];
   }
+}
+
+// ── services & rate card (Model B) ──────────────────────────────────────────
+// The database owns these; the static mirrors in services.ts / rates.ts only stand
+// in when it cannot be reached, so the pages keep explaining themselves offline.
+
+import { FALLBACK_RATE_CARD, type RateCard, type RateRow } from "./rates";
+import { FALLBACK_SERVICES, type Service, type ServiceFeature } from "./services";
+
+type ServiceRow = {
+  id: string;
+  slug: string;
+  name_en: string;
+  name_hi: string | null;
+  category_en: string;
+  category_hi: string | null;
+  tagline_en: string | null;
+  description_en: string | null;
+  description_hi: string | null;
+  image_path: string | null;
+  starting_price_paise: number | null;
+  sort: number;
+  is_published: boolean;
+  service_features?: Record<string, unknown>[] | null;
+};
+
+function mapFeature(row: Record<string, unknown>): ServiceFeature {
+  return {
+    id: String(row.id),
+    label_en: String(row.label_en),
+    label_hi: (row.label_hi as string) ?? null,
+    note: (row.note as string) ?? null,
+    sort: Number(row.sort ?? 0),
+    is_claim: Boolean(row.is_claim),
+    verified_at: (row.verified_at as string) ?? null,
+  };
+}
+
+function mapService(row: ServiceRow): Service {
+  return {
+    id: String(row.id),
+    slug: String(row.slug),
+    name_en: String(row.name_en),
+    name_hi: (row.name_hi as string) ?? null,
+    category_en: String(row.category_en),
+    category_hi: (row.category_hi as string) ?? null,
+    tagline_en: (row.tagline_en as string) ?? null,
+    description_en: (row.description_en as string) ?? null,
+    description_hi: (row.description_hi as string) ?? null,
+    image_path: (row.image_path as string) ?? null,
+    starting_price_paise: row.starting_price_paise === null ? null : Number(row.starting_price_paise),
+    sort: Number(row.sort ?? 0),
+    is_published: Boolean(row.is_published),
+    features: (row.service_features ?? []).map(mapFeature).sort((a, b) => a.sort - b.sort),
+  };
+}
+
+const SERVICE_SELECT = "*, service_features(id,label_en,label_hi,note,sort,is_claim,verified_at)";
+
+export async function listServices(supabase: SupabaseClient): Promise<Service[]> {
+  return safe(
+    "listServices",
+    async () => {
+      const { data, error } = await supabase
+        .from("services")
+        .select(SERVICE_SELECT)
+        .eq("is_published", true)
+        .order("sort", { ascending: true });
+      if (error) throw error;
+      return ((data ?? []) as ServiceRow[]).map(mapService);
+    },
+    () => FALLBACK_SERVICES,
+  );
+}
+
+export async function getService(supabase: SupabaseClient, slug: string): Promise<Service | null> {
+  return safe(
+    "getService",
+    async () => {
+      const { data, error } = await supabase
+        .from("services")
+        .select(SERVICE_SELECT)
+        .eq("slug", slug)
+        .eq("is_published", true)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? mapService(data as ServiceRow) : null;
+    },
+    () => FALLBACK_SERVICES.find((s) => s.slug === slug) ?? null,
+  );
+}
+
+function mapRate(row: Record<string, unknown>): RateRow {
+  return {
+    id: String(row.id),
+    kind: row.kind as RateRow["kind"],
+    code: String(row.code),
+    label_en: String(row.label_en),
+    label_hi: (row.label_hi as string) ?? null,
+    description_en: (row.description_en as string) ?? null,
+    price_paise: Number(row.price_paise ?? 0),
+    min_paise: row.min_paise === null ? null : Number(row.min_paise),
+    max_paise: row.max_paise === null ? null : Number(row.max_paise),
+    sort: Number(row.sort ?? 0),
+    is_active: Boolean(row.is_active),
+    needs_review: Boolean(row.needs_review),
+  };
+}
+
+/**
+ * The live rate card. `reviewed` comes from site_settings, so the calculator can say
+ * "these are reference rates" until the atelier approves them — one switch, no deploy.
+ */
+export async function getRateCard(supabase: SupabaseClient): Promise<RateCard> {
+  return safe(
+    "getRateCard",
+    async () => {
+      const [{ data, error }, reviewed] = await Promise.all([
+        supabase
+          .from("rate_card")
+          .select("id,kind,code,label_en,label_hi,description_en,price_paise,min_paise,max_paise,sort,is_active,needs_review")
+          .eq("is_active", true)
+          .order("sort", { ascending: true }),
+        supabase.from("site_settings").select("value").eq("key", "rates_reviewed").maybeSingle(),
+      ]);
+      if (error) throw error;
+
+      const rows = ((data ?? []) as Record<string, unknown>[]).map(mapRate);
+      const settings = (reviewed.data?.value ?? {}) as { reviewed?: boolean };
+
+      return {
+        garments: rows.filter((r) => r.kind === "garment"),
+        papers: rows.filter((r) => r.kind === "paper"),
+        pinning: rows.filter((r) => r.kind === "pinning"),
+        artwork: rows.filter((r) => r.kind === "artwork"),
+        reviewed: Boolean(settings.reviewed),
+      };
+    },
+    () => FALLBACK_RATE_CARD,
+  );
 }

@@ -652,6 +652,9 @@ demoDesigns.push(
     complexity: item.complexity,
     file_formats: item.file_formats,
     is_available: true,
+    // Demo mirror only: these three are the designs whose real pattern files ship
+    // in public/catalogue/patterns, so the offline preview can show a verified set.
+    patterns_verified: ["KM-KHK-1013", "KM-KHK-1014", "KM-ZAR-1016"].includes(item.code),
     design_media: [
       media(`b2-${index}`, item.path, item.color, item.alt),
       ...(item.code === "KM-KHK-1013"

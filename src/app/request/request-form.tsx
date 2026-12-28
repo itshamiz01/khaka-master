@@ -4,20 +4,49 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ImagePlus, Loader2, X } from "lucide-react";
 import { submitRequest, uploadFile } from "@/app/actions";
+import { SET_MESSAGE, setSizeLabel } from "@/lib/khaka";
+import { inr } from "@/lib/format";
 
 type Category = { slug: string; name: string; kind: string };
+
+/** A catalogue design the customer arrived from: one price, the whole set. */
+export type PresetDesign = {
+  id: string;
+  code: string;
+  title: string;
+  pricePaise: number | null;
+  patternCount: number;
+};
+
+/** The calculator's itemised choice, carried into the enquiry unchanged. */
+export type PresetEstimate = {
+  garment: string;
+  garmentLabel: string;
+  paper: string;
+  paperLabel: string;
+  pinning: string;
+  pinningLabel: string;
+  artwork: boolean;
+  artworkLabel: string | null;
+  quantity: number;
+  perPiecePaise: number;
+};
 
 const MAX_FILES = 6;
 const MAX_BYTES = 20 * 1024 * 1024;
 
 export function RequestForm({
   categories,
-  presetDesign,
+  preset,
+  estimate,
   presetService,
+  serviceSlug,
 }: {
   categories: Category[];
-  presetDesign?: string;
+  preset?: PresetDesign;
+  estimate?: PresetEstimate;
   presetService?: "digital" | "physical";
+  serviceSlug?: string;
 }) {
   const [service, setService] = useState<"digital" | "physical">(presetService ?? "physical");
   const [files, setFiles] = useState<File[]>([]);
@@ -146,11 +175,61 @@ export function RequestForm({
           </div>
         </fieldset>
 
-        {presetDesign && (
-          <p className="rounded-xl border border-gold/30 bg-gold-wash/70 px-4 py-3 text-xs text-graphite">
-            Requesting based on design <strong className="font-medium">{presetDesign}</strong>. Tell us
-            what to change — colour, size, or a different motif.
-          </p>
+        {preset && (
+          <div className="rounded-xl border border-gold/30 bg-gold-wash/70 px-4 py-3">
+            <input type="hidden" name="design_id" value={preset.id} />
+            <p className="text-[11px] uppercase tracking-wider text-gold-dark">This request is for</p>
+            <p className="mt-0.5 text-sm font-medium text-ink">
+              {preset.title} <span className="font-mono text-[11px] text-muted">{preset.code}</span>
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-graphite">
+              {preset.patternCount > 0
+                ? `${setSizeLabel(preset.patternCount)} for this design, delivered together. `
+                : "The complete set of original khaka patterns for this design. "}
+              {preset.pricePaise
+                ? `${inr(preset.pricePaise)} for the whole set — patterns are never sold separately.`
+                : "One quoted price for the whole set — patterns are never sold separately."}
+            </p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{SET_MESSAGE}</p>
+          </div>
+        )}
+
+        {estimate && (
+          <div className="rounded-xl border border-line bg-pearl px-4 py-3">
+            <input type="hidden" name="service_slug" value={serviceSlug ?? "calculator"} />
+            <input type="hidden" name="garment_code" value={estimate.garment} />
+            <input type="hidden" name="paper_grade" value={estimate.paper} />
+            <input type="hidden" name="pinning" value={estimate.pinning} />
+            <input type="hidden" name="custom_artwork" value={estimate.artwork ? "1" : "0"} />
+            <p className="text-[11px] uppercase tracking-wider text-gold-dark">Your calculator estimate</p>
+            <dl className="mt-1.5 space-y-1 text-[12px] text-graphite">
+              <div className="flex justify-between gap-3">
+                <dt>{estimate.garmentLabel}</dt>
+                <dd className="text-ink">{inr(estimate.perPiecePaise)} per piece</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt>{estimate.paperLabel}</dt>
+                <dd className="text-muted">paper</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt>{estimate.pinningLabel}</dt>
+                <dd className="text-muted">pinning</dd>
+              </div>
+              {estimate.artworkLabel && (
+                <div className="flex justify-between gap-3">
+                  <dt>{estimate.artworkLabel}</dt>
+                  <dd className="text-muted">artwork</dd>
+                </div>
+              )}
+              <div className="flex justify-between gap-3 border-t border-line/70 pt-1">
+                <dt>Quantity</dt>
+                <dd className="text-ink">{estimate.quantity}</dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
+              An estimate, not a final price — the studio confirms it in the written quotation.
+            </p>
+          </div>
         )}
 
         <div>

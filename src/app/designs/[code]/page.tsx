@@ -9,6 +9,7 @@ import { getProfile } from "@/lib/auth";
 import { mediaUrl, patternsOf, photosOf } from "@/lib/media";
 import { whatsappUrl } from "@/lib/contact";
 import { inr, inrRange, leadTime, titleCase } from "@/lib/format";
+import { SET_MESSAGE, khakaSetOf, setSizeLabel } from "@/lib/khaka";
 import { DesignCard } from "@/components/design-card";
 import { SaveButton } from "@/components/save-button";
 import { PatternShowcase, ProductGallery, type GalleryItem } from "@/components/product-gallery";
@@ -62,8 +63,14 @@ export default async function DesignPage({ params }: { params: Params }) {
     height: media.height,
   }));
 
+  // One purchase = the whole set. `khakaSetOf` decides whether the drawings may be
+  // shown at all: a design whose patterns the atelier has not verified shows the
+  // offer, never a guess. A pattern from another design is worse than no pattern.
+  const set = khakaSetOf(design);
+
   // The khaka patterns that belong to this design, in the atelier's own order.
-  const patternItems: GalleryItem[] = patternsOf(design).map((media) => ({
+  const allPatterns = patternsOf(design);
+  const patternItems: GalleryItem[] = (set.showPatterns ? allPatterns : []).map((media) => ({
     id: media.id,
     src: mediaUrl(media.storage_path),
     alt: media.alt_text || media.label || `${design.title} khaka pattern`,
@@ -73,6 +80,9 @@ export default async function DesignPage({ params }: { params: Params }) {
     width: media.width,
     height: media.height,
   }));
+
+  const setPricePaise =
+    design.pricing_mode === "fixed" && design.fixed_price_paise ? design.fixed_price_paise : null;
 
   const isStaff = Boolean(profile && ["admin", "staff", "artisan"].includes(String(profile.role)));
   const shareHref = whatsappUrl(
@@ -153,13 +163,11 @@ export default async function DesignPage({ params }: { params: Params }) {
             <>
               <div className="mt-4 flex items-end gap-3">
                 <p className="font-display text-3xl text-ink">{inr(design.fixed_price_paise)}</p>
-                <span className="pb-1 text-xs text-muted">
-                  {design.service_scope === "digital" ? "digital file" : "from"}
-                </span>
+                <span className="pb-1 text-xs text-muted">complete set</span>
               </div>
               <p className="mt-1 text-xs text-muted">
-                Fixed price for the design file. Physical handwork is quoted separately once we see the
-                fabric.
+                One price for the finished design and every original khaka pattern needed to make it.
+                Physical handwork, if you want it made, is quoted separately once we see the fabric.
               </p>
             </>
           ) : (
@@ -188,8 +196,8 @@ export default async function DesignPage({ params }: { params: Params }) {
               >
                 <Download className="h-4 w-4" aria-hidden />
                 {design.pricing_mode === "fixed" && design.fixed_price_paise
-                  ? `Buy digital — ${inr(design.fixed_price_paise)}`
-                  : "Quote for the file"}
+                  ? `Get the complete set — ${inr(design.fixed_price_paise)}`
+                  : "Quote for the complete set"}
               </Link>
             )}
             {design.service_scope !== "digital" && (
@@ -214,6 +222,64 @@ export default async function DesignPage({ params }: { params: Params }) {
             </a>
             <SaveButton designId={design.id} initiallySaved={saved} />
           </div>
+
+          <section
+            id="what-you-get"
+            className="mt-8 rounded-xl2 border border-gold/30 bg-gold-wash/40 p-5"
+            aria-labelledby="what-you-get-title"
+          >
+            <p className="eyebrow">What you&rsquo;ll get</p>
+            <h2 id="what-you-get-title" className="mt-1.5 font-display text-xl text-ink">
+              {set.showPatterns ? setSizeLabel(set.count) : "The complete khaka set"}
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-graphite">{SET_MESSAGE}</p>
+
+            <ul className="mt-3 space-y-1.5 text-[13px] leading-relaxed text-graphite">
+              <li className="flex gap-2">
+                <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-gold-dark" />
+                <span>
+                  {set.showPatterns
+                    ? `All ${set.count} original khaka patterns for this exact design, full size and to scale — no tracing or resizing needed.`
+                    : "The complete set of original khaka patterns for this exact design, confirmed in writing with your quote."}
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-gold-dark" />
+                <span>
+                  {setPricePaise
+                    ? `${inr(setPricePaise)} for the whole set — patterns are never sold separately.`
+                    : "One quoted price for the whole set — patterns are never sold separately."}
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-gold-dark" />
+                <span>
+                  The drawings on this page are low-resolution previews. The full-size, print-ready
+                  originals are released once your order is confirmed.
+                </span>
+              </li>
+            </ul>
+
+            {set.state === "ready" && (
+              <ol className="mt-4 space-y-1 border-t border-gold/25 pt-3 text-[12px] text-muted">
+                {allPatterns.map((media, index) => (
+                  <li key={media.id} className="flex items-baseline justify-between gap-3">
+                    <span className="text-graphite">{media.label ?? `Pattern ${index + 1}`}</span>
+                    <span className="shrink-0 font-mono text-[11px]">
+                      {media.reference ?? `${design.code}-P${String(index + 1).padStart(2, "0")}`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {set.state !== "ready" && (
+              <p className="mt-4 border-t border-gold/25 pt-3 text-[12px] leading-relaxed text-gold-dark">
+                {set.customerNote}
+              </p>
+            )}
+          </section>
 
           <dl className="mt-8 divide-y divide-line border-y border-line">
             {specs.map((spec) => (
@@ -255,10 +321,13 @@ export default async function DesignPage({ params }: { params: Params }) {
         allowDownload={false}
       />
 
-      {patternItems.length === 0 && isStaff && (
+      {!set.showPatterns && isStaff && (
         <p className="mt-8 rounded-xl2 border border-gold/40 bg-gold-wash/60 px-4 py-3 text-[11px] leading-relaxed text-gold-dark">
-          <strong>Catalogue check:</strong> no khaka patterns are attached to {design.code}, so customers see
-          no pattern section on this page. Attach the drawings in{" "}
+          <strong>Catalogue check — manual verification required.</strong>{" "}
+          {allPatterns.length === 0
+            ? `No khaka patterns are attached to ${design.code}.`
+            : `${allPatterns.length} pattern ${allPatterns.length === 1 ? "file is" : "files are"} attached to ${design.code}, but the set has not been verified, so nothing is shown to customers.`}{" "}
+          Attach the real drawings and tick <em>set verified</em> in{" "}
           <Link href={`/admin/designs/${design.code}`} className="underline underline-offset-2">
             the design editor
           </Link>{" "}
