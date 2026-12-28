@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-display: "Cormorant Garamond", Georgia, serif;
+    --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ivory text-ink font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    @apply bg-gold/25 text-ink;
+  }
+
+  /* Visible, on-brand focus ring — accessibility is not optional (§9). */
+  :focus-visible {
+    @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-ivory;
+  }
+
+  h1, h2, h3 {
+    @apply font-display font-light tracking-tight;
+    text-wrap: balance;
+  }
+
+  input, select, textarea {
+    font-size: 16px; /* prevents iOS zoom-on-focus */
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.22em] text-gold-dark;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-medium
+           transition-all duration-300 ease-out min-h-[44px] disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-ink text-ivory hover:bg-graphite hover:shadow-lift active:scale-[.985];
+  }
+
+  .btn-gold {
+    @apply btn bg-gold text-white hover:bg-gold-dark hover:shadow-lift active:scale-[.985];
+  }
+
+  .btn-ghost {
+    @apply btn border border-line bg-pearl/70 text-ink hover:border-gold hover:bg-white;
+  }
+
+  .btn-quiet {
+    @apply btn text-graphite hover:text-ink hover:bg-sand/60;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-line bg-pearl px-4 py-3 text-sm text-ink
+           placeholder:text-muted/70 transition-colors focus:border-gold;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted;
+  }
+
+  .card {
+    @apply rounded-xl2 border border-line/80 bg-pearl shadow-soft;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-pearl px-3.5 py-2
+           text-xs font-medium text-graphite transition-all hover:border-gold hover:text-ink;
+  }
+
+  .chip-active {
+    @apply border-ink bg-ink text-ivory hover:border-ink hover:text-ivory;
+  }
+
+  .hairline {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-line to-transparent;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden bg-sand;
+  }
+
+  .skeleton::after {
+    @apply absolute inset-0 animate-shimmer;
+    content: "";
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  }
+}
+
+@layer utilities {
+  /* Page transition: a short, restrained rise. The reduced-motion block at the
+     bottom of this file turns it off entirely for anyone who asks. */
+  .page-enter {
+    animation: page-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reserve the scrollbar channel so a page that grows past one screen does not
+   shove the whole layout sideways (a real, measurable CLS source). */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Respect users who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

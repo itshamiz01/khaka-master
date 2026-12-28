@@ -1,0 +1,99 @@
+name: Nightly database backup
+
+# Item 26 of the production checklist. Free alternative to Supabase Pro:
+# a logical dump every night, verified, kept 90 days as a workflow artifact.
+# The dump is only useful if a restore has been proven — see restore-drill.yml
+# and docs/RESTORE.md.
+
+on:
+  schedule:
+    - cron: "30 19 * * *" # 01:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    name: pg_dump + verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] \
+            https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
+
+      - name: Dump and self-check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL secret is not set — no backup was taken."
+            exit 1
+          fi
+
+          mkdir -p backups
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          FILE="backups/khaka-${STAMP}.dump"
+
+          pg_dump --format=custom --no-owner --no-privileges \
+            --file="$FILE" "$DATABASE_URL"
+
+          SIZE=$(stat -c%s "$FILE")
+          sha256sum "$FILE" | tee "$FILE.sha256"
+
+          # A dump that cannot be listed cannot be restored. Fail loudly if the
+          # file is suspiciously small or the table-of-contents is thin.
+          pg_restore --list "$FILE" > "$FILE.toc"
+          ENTRIES=$(grep -c '^[0-9]' "$FILE.toc" || true)
+          TABLES=$(grep -c 'TABLE DATA' "$FILE.toc" || true)
+
+          echo "dump: ${SIZE} bytes · ${ENTRIES} TOC entries · ${TABLES} tables"
+          {
+            echo "### Backup ${STAMP}"
+            echo ""
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Size | ${SIZE} bytes |"
+            echo "| Tables in dump | ${TABLES} |"
+            echo "| TOC entries | ${ENTRIES} |"
+            echo "| SHA-256 | \`$(cut -d' ' -f1 "$FILE.sha256")\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$SIZE" -lt 10000 ]; then
+            echo "::error::Dump is only ${SIZE} bytes — refusing to call that a backup."
+            exit 1
+          fi
+          if [ "$TABLES" -lt 20 ]; then
+            echo "::error::Only ${TABLES} tables in the dump — expected the full schema."
+            exit 1
+          fi
+
+      - name: Upload dump (90-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: khaka-backup-${{ github.run_id }}
+          path: backups/
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Note the limitation
+        if: always()
+        run: |
+          echo "Artifacts are kept 90 days. This job does **not** restore anything —" \
+               "it only proves the dump is readable. Run restore-drill.yml to prove a restore."

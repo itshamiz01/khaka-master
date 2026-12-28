@@ -1,0 +1,63 @@
+name: CI
+
+# Item 30 — nothing reaches a deployment without passing these.
+#
+# What runs: typecheck, the unit tests, and a production build. What deliberately
+# does not run here: `scripts/validate-schema.py`, which needs a live Postgres with
+# PostGIS and the full migration history — that stays in the restore-drill workflow,
+# where a real database exists.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      # Build-time placeholders. Nothing in the build path talks to a database,
+      # and putting real secrets in CI would defeat the point of keeping them in
+      # exactly two places (Vercel and Supabase).
+      NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      NEXT_PUBLIC_SITE_URL: https://khaka-master.vercel.app
+      NEXT_PUBLIC_WHATSAPP_NUMBER: "910000000000"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      - name: Report bundle sizes
+        if: always()
+        run: |
+          if [ -d .next/static/chunks ]; then
+            echo "### Largest client chunks" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            du -h .next/static/chunks/*.js 2>/dev/null | sort -h | tail -8 >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi

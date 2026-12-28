@@ -1,0 +1,64 @@
+name: Restore drill
+
+# Manual, never scheduled: dumps the source database and restores it into a
+# SEPARATE empty database, then compares row counts and content hashes.
+#
+# Required repository secrets:
+#   DATABASE_URL          — read this database (production or a clone)
+#   RESTORE_DATABASE_URL  — an EMPTY database to restore into. Never production.
+#
+# The script refuses to guess; if either secret is missing the job fails loudly.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Where the dump comes from"
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    name: dump → restore → verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] \
+            https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 python3-psycopg2
+
+      - name: Refuse to restore over production
+        env:
+          DEST: ${{ secrets.RESTORE_DATABASE_URL }}
+          SRC: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEST:-}" ] || [ -z "${SRC:-}" ]; then
+            echo "::error::DATABASE_URL and RESTORE_DATABASE_URL must both be set."
+            exit 1
+          fi
+          if [ "$DEST" = "$SRC" ]; then
+            echo "::error::RESTORE_DATABASE_URL is the same as DATABASE_URL. Refusing to wipe production."
+            exit 1
+          fi
+
+      - name: Dump, restore, compare
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESTORE_DATABASE_URL: ${{ secrets.RESTORE_DATABASE_URL }}
+        run: python3 scripts/restore-drill.py url
