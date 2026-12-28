@@ -1,46 +1,101 @@
 import Link from "next/link";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ExternalLink, LogOut, Plus } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
+import { signOut } from "@/app/actions";
+import { AdminSidebar, AdminTabs } from "@/components/admin-nav";
 
-const ADMIN_NAV = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/designs", label: "Designs" },
-  { href: "/admin/requests", label: "Requests" },
-];
+export const metadata = { title: "Console" };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await requireAdmin();
 
+  const initials = (profile.full_name || profile.email || "A")
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
-    <div className="container-page py-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-        <div>
-          <p className="eyebrow">Atelier console</p>
-          <h1 className="mt-1 font-display text-2xl">Khaka Master admin</h1>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <span className="hidden text-muted sm:inline">
-            {profile.full_name || profile.email} · {profile.role}
-          </span>
-          <Link href="/" className="btn-ghost px-3 py-2 text-xs">
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden /> View site
-          </Link>
+    <div className="min-h-dvh bg-[#F5F2EC]">
+      <div className="mx-auto flex max-w-[1440px]">
+        {/* ── desktop sidebar ─────────────────────────────────────────── */}
+        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between border-r border-line/80 bg-pearl px-4 py-6 lg:flex">
+          <div>
+            <Link href="/admin" className="mb-8 flex items-center gap-2.5 px-2">
+              <span className="grid h-9 w-9 place-items-center rounded-full border border-gold/50 bg-gold-wash font-display text-lg text-gold-dark">
+                क
+              </span>
+              <span className="leading-tight">
+                <span className="block font-display text-[17px] tracking-tight">Khaka Master</span>
+                <span className="text-[10px] uppercase tracking-[0.16em] text-muted">Atelier console</span>
+              </span>
+            </Link>
+
+            <AdminSidebar />
+          </div>
+
+          <div className="space-y-3 border-t border-line/80 pt-4">
+            <Link href="/admin/designs/new" className="btn-primary w-full justify-center py-2.5 text-xs">
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              New design
+            </Link>
+            <div className="flex items-center gap-2.5 rounded-xl px-1 py-1">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-medium text-ivory">
+                {initials}
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-[12px] font-medium text-ink">
+                  {profile.full_name || "Admin"}
+                </span>
+                <span className="block truncate text-[10px] text-muted">{profile.email}</span>
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1 text-muted transition-colors hover:text-ink"
+              >
+                <ExternalLink className="h-3 w-3" aria-hidden />
+                View site
+              </Link>
+              <form action={signOut}>
+                <button className="inline-flex items-center gap-1 text-muted transition-colors hover:text-wine">
+                  <LogOut className="h-3 w-3" aria-hidden />
+                  Sign out
+                </button>
+              </form>
+            </div>
+          </div>
+        </aside>
+
+        {/* ── content column ──────────────────────────────────────────── */}
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-30 border-b border-line/70 bg-[#F5F2EC]/90 backdrop-blur-md lg:hidden">
+            <div className="flex items-center justify-between px-4 py-3">
+              <Link href="/admin" className="flex items-center gap-2">
+                <span className="grid h-8 w-8 place-items-center rounded-full border border-gold/50 bg-gold-wash font-display text-base text-gold-dark">
+                  क
+                </span>
+                <span className="font-display text-base">Khaka Master</span>
+              </Link>
+              <div className="flex items-center gap-3 text-[11px]">
+                <Link href="/admin/designs/new" className="rounded-full bg-ink px-3 py-1.5 text-ivory">
+                  New design
+                </Link>
+                <form action={signOut}>
+                  <button className="text-muted">Sign out</button>
+                </form>
+              </div>
+            </div>
+            <div className="px-4 pb-2.5">
+              <AdminTabs />
+            </div>
+          </header>
+
+          <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
         </div>
       </div>
-
-      <nav className="mt-4 flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Admin">
-        {ADMIN_NAV.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="shrink-0 rounded-full px-3.5 py-2 text-sm text-graphite transition-colors hover:bg-sand/70 hover:text-ink"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="mt-6">{children}</div>
     </div>
   );
 }

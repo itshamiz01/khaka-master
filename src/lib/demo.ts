@@ -408,3 +408,85 @@ export const demoOccasions: Record<string, string[]> = {
   "demo-1011": ["party"],
   "demo-1012": ["seasonal"],
 };
+
+/* ── service model (mirrors migration 0005's backfill) ───────────────────── */
+const SERVICE_META: Record<string, Partial<Design>> = {
+  "KM-BRD-1001": { service_scope: "both", pricing_mode: "quote", complexity: "bridal" },
+  "KM-BRD-1002": { service_scope: "both", pricing_mode: "quote", complexity: "bridal" },
+  "KM-SAR-1003": { service_scope: "physical", pricing_mode: "quote", complexity: "intricate" },
+  "KM-SAR-1004": { service_scope: "both", pricing_mode: "fixed", fixed_price_paise: 120000, complexity: "medium", file_formats: ["pdf", "jpg"] },
+  "KM-BLO-1005": { service_scope: "physical", pricing_mode: "quote", complexity: "intricate" },
+  "KM-BLO-1006": { service_scope: "both", pricing_mode: "quote", complexity: "medium" },
+  "KM-SHR-1007": { service_scope: "physical", pricing_mode: "quote", complexity: "intricate" },
+  "KM-DUP-1008": { service_scope: "both", pricing_mode: "fixed", fixed_price_paise: 90000, complexity: "medium", file_formats: ["pdf", "jpg"] },
+  "KM-SUT-1009": { service_scope: "digital", pricing_mode: "fixed", fixed_price_paise: 49900, complexity: "simple", file_formats: ["pdf", "png"] },
+  "KM-KUR-1010": { service_scope: "both", pricing_mode: "fixed", fixed_price_paise: 60000, complexity: "simple", file_formats: ["pdf"] },
+  "KM-FAN-1011": { service_scope: "physical", pricing_mode: "quote", complexity: "intricate" },
+  "KM-BOU-1012": { service_scope: "physical", pricing_mode: "quote", complexity: "intricate" },
+};
+
+for (const design of demoDesigns) {
+  Object.assign(design, { is_available: true, file_formats: [], ...SERVICE_META[design.code] });
+}
+
+/* ── admin console sample data (only ever shown behind the Preview banner) ── */
+const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+
+export const demoCustomers = [
+  { id: "demo-c1", full_name: "Ayesha Khan", email: "ayesha@example.com", phone: "+91 98110 22114", created_at: ago(96) },
+  { id: "demo-c2", full_name: "Ritu Mehra", email: "ritu@example.com", phone: "+91 90045 88210", created_at: ago(64) },
+  { id: "demo-c3", full_name: "Farah Siddiqui", email: "farah@example.com", phone: "+91 99303 71220", created_at: ago(28) },
+  { id: "demo-c4", full_name: "Neha Agarwal", email: "neha@example.com", phone: "+91 88267 40019", created_at: ago(9) },
+];
+
+export const demoOrders = [
+  {
+    id: "demo-o1", order_no: "KM-O-1042", status: "work_in_progress", service_kind: "physical" as const,
+    delivery_method: "courier" as const, total_paise: 4800000, paid_paise: 2400000, advance_paise: 2400000,
+    created_at: ago(21), expected_delivery: ago(-9).slice(0, 10), tracking_no: null,
+    customer_id: "demo-c1", customer_name: "Ayesha Khan", customer_phone: "+91 98110 22114",
+    design_code: "KM-BRD-1001", design_title: "Bridal Lehenga Full Set",
+  },
+  {
+    id: "demo-o2", order_no: "KM-O-1043", status: "shipped", service_kind: "physical" as const,
+    delivery_method: "courier" as const, total_paise: 2200000, paid_paise: 2200000, advance_paise: 1100000,
+    created_at: ago(35), expected_delivery: ago(-2).slice(0, 10), tracking_no: "DELH2844190221",
+    customer_id: "demo-c2", customer_name: "Ritu Mehra", customer_phone: "+91 90045 88210",
+    design_code: "KM-SAR-1003", design_title: "Saree Pallu Peacock",
+  },
+  {
+    id: "demo-o3", order_no: "KM-O-1044", status: "delivered", service_kind: "digital" as const,
+    delivery_method: "digital" as const, total_paise: 49900, paid_paise: 49900, advance_paise: 49900,
+    created_at: ago(6), expected_delivery: ago(4).slice(0, 10), tracking_no: null,
+    customer_id: "demo-c3", customer_name: "Farah Siddiqui", customer_phone: "+91 99303 71220",
+    design_code: "KM-SUT-1009", design_title: "Suit Neck Arabic",
+  },
+];
+
+export const demoQuotes = [
+  {
+    id: "demo-q1", version: 2, status: "sent", amount_paise: 6150000, advance_paise: 3000000,
+    valid_until: ago(-6).slice(0, 10), created_at: ago(2),
+    request_title: "Bridal lehenga — full set with dupatta", customer_name: "Ayesha Khan",
+  },
+  {
+    id: "demo-q2", version: 1, status: "accepted", amount_paise: 2200000, advance_paise: 1100000,
+    valid_until: ago(-12).slice(0, 10), created_at: ago(30),
+    request_title: "Peacock pallu on Kanjivaram silk", customer_name: "Ritu Mehra",
+  },
+];
+
+export const demoRequests = [
+  { id: "demo-r1", title: "Bridal lehenga — full set with dupatta", customer_name: "Ayesha Khan", status: "submitted", created_at: ago(2) },
+  { id: "demo-r2", title: "Blouse back — aari mango motifs", customer_name: "Neha Agarwal", status: "quoted", created_at: ago(5) },
+  { id: "demo-r3", title: "Saree border repeat, 9 yards", customer_name: "Farah Siddiqui", status: "submitted", created_at: ago(8) },
+];
+
+export const demoMonthlyRevenue = [
+  { label: "Jan", paise: 14500000 }, { label: "Feb", paise: 18200000 },
+  { label: "Mar", paise: 16800000 }, { label: "Apr", paise: 22400000 },
+  { label: "May", paise: 19800000 }, { label: "Jun", paise: 25600000 },
+  { label: "Jul", paise: 21100000 }, { label: "Aug", paise: 28400000 },
+  { label: "Sep", paise: 26200000 }, { label: "Oct", paise: 31800000 },
+  { label: "Nov", paise: 29600000 }, { label: "Dec", paise: 24600000 },
+];

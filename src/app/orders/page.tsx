@@ -1,0 +1,143 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Check, Download, Package, Truck } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/auth";
+import { listOrders } from "@/lib/queries";
+import { formatDate, inr, statusLabel } from "@/lib/format";
+
+export const metadata = { title: "My orders" };
+
+const DIGITAL_STAGES = ["received", "design_started", "completed", "delivered"];
+const PHYSICAL_STAGES = ["received", "khaka_ready", "work_in_progress", "packed", "shipped", "delivered"];
+
+const STAGE_LABEL: Record<string, string> = {
+  received: "Request received",
+  design_started: "Design in progress",
+  khaka_ready: "Khaka ready",
+  work_in_progress: "Embroidery in progress",
+  completed: "Completed",
+  packed: "Packed",
+  shipped: "Shipped",
+  delivered: "Delivered",
+};
+
+export default async function OrdersPage() {
+  const profile = await getProfile();
+  if (!profile) redirect("/login?next=/orders");
+
+  const supabase = await createClient();
+  const orders = await listOrders(supabase, profile.id);
+
+  return (
+    <div className="container-page py-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">Your orders</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl">Everything we are making for you.</h1>
+          <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-graphite">
+            Digital files and physical handwork are tracked separately — a khaka download never waits
+            on a courier.
+          </p>
+        </div>
+        <Link href="/request" className="btn-ghost text-xs">
+          Start another request
+        </Link>
+      </header>
+
+      {orders.length === 0 ? (
+        <div className="mt-8 rounded-xl2 border border-dashed border-line bg-pearl/60 px-6 py-16 text-center">
+          <Package className="mx-auto h-6 w-6 text-muted" aria-hidden />
+          <p className="mt-3 font-display text-2xl">No orders yet.</p>
+          <p className="mx-auto mt-2 max-w-[46ch] text-sm text-graphite">
+            When an enquiry becomes a quotation and you accept it, the order appears here with its own
+            timeline.
+          </p>
+          <Link href="/designs" className="btn-primary mt-5 inline-flex">
+            Browse the gallery
+          </Link>
+        </div>
+      ) : (
+        <ul className="mt-8 space-y-4">
+          {orders.map((order) => {
+            const stages = order.service_kind === "digital" ? DIGITAL_STAGES : PHYSICAL_STAGES;
+            const currentIndex = Math.max(0, stages.indexOf(order.status));
+            const due = order.total_paise - order.paid_paise;
+
+            return (
+              <li key={order.id} className="overflow-hidden rounded-xl2 border border-line bg-pearl">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-5 py-4">
+                  <div>
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                      {order.order_no}
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                          order.service_kind === "digital"
+                            ? "bg-emerald-light text-emerald"
+                            : "bg-gold-wash text-gold-dark"
+                        }`}
+                      >
+                        {order.service_kind === "digital" ? (
+                          <Download className="h-2.5 w-2.5" aria-hidden />
+                        ) : (
+                          <Truck className="h-2.5 w-2.5" aria-hidden />
+                        )}
+                        {order.service_kind === "digital" ? "Digital" : "Physical"}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-[12px] text-muted">
+                      {order.design_title || "Custom work"} · placed {formatDate(order.created_at)}
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-sm font-medium">{inr(order.total_paise)}</p>
+                    <p className={`text-[11px] ${due > 0 ? "text-wine" : "text-emerald"}`}>
+                      {due > 0 ? `${inr(due)} remaining` : "Paid in full"}
+                    </p>
+                  </div>
+                </div>
+
+                <ol className="flex flex-wrap items-center gap-x-2 gap-y-3 px-5 py-4">
+                  {stages.map((stage, index) => {
+                    const done = index <= currentIndex;
+                    const active = index === currentIndex;
+                    return (
+                      <li key={stage} className="flex items-center gap-2">
+                        <span
+                          className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${
+                            done ? "bg-ink text-ivory" : "border border-line bg-ivory text-muted"
+                          }`}
+                        >
+                          {done ? <Check className="h-3 w-3" aria-hidden /> : index + 1}
+                        </span>
+                        <span
+                          className={`text-[11px] ${
+                            active ? "font-medium text-ink" : done ? "text-graphite" : "text-muted"
+                          }`}
+                        >
+                          {STAGE_LABEL[stage] ?? statusLabel(stage)}
+                        </span>
+                        {index < stages.length - 1 && (
+                          <span className={`h-px w-4 ${done ? "bg-ink/30" : "bg-line"}`} aria-hidden />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                {order.tracking_no && (
+                  <p className="border-t border-line/70 px-5 py-3 text-[11px] text-graphite">
+                    Tracking{" "}
+                    <span className="font-medium text-ink">{order.tracking_no}</span>
+                    {order.expected_delivery ? ` · expected ${formatDate(order.expected_delivery)}` : ""}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

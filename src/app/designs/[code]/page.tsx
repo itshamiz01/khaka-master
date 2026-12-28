@@ -2,12 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft, Clock3, MessageCircle, Ruler, Scissors, Share2 } from "lucide-react";
+import { ArrowLeft, Clock3, Download, MessageCircle, Ruler, Scissors, Share2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getDesignByCode, getRelated } from "@/lib/queries";
 import { getProfile } from "@/lib/auth";
 import { coverOf, mediaUrl } from "@/lib/media";
-import { inrRange, leadTime, titleCase } from "@/lib/format";
+import { inr, inrRange, leadTime, titleCase } from "@/lib/format";
 import { DesignCard } from "@/components/design-card";
 import { SaveButton } from "@/components/save-button";
 import { DataModeBanner } from "@/components/data-mode-banner";
@@ -126,25 +126,78 @@ export default async function DesignPage({ params }: { params: Params }) {
           <p className="eyebrow">{titleCase(design.garment_type)} · {titleCase(design.placement)}</p>
           <h1 className="mt-2 text-3xl leading-tight sm:text-4xl">{design.title}</h1>
 
-          <div className="mt-4 flex items-end gap-3">
-            <p className="font-display text-3xl text-ink">
-              {inrRange(design.price_min_paise, design.price_max_paise)}
-            </p>
-            <span className="pb-1 text-xs text-muted">indicative</span>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {(design.service_scope === "digital" || design.service_scope === "both") && (
+              <span className="rounded-full bg-emerald-light px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-emerald">
+                Digital khaka
+              </span>
+            )}
+            {(design.service_scope === "physical" || design.service_scope === "both") && (
+              <span className="rounded-full bg-gold-wash px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-gold-dark">
+                Physical handwork
+              </span>
+            )}
+            {design.complexity && (
+              <span className="rounded-full bg-sand/70 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-graphite">
+                {titleCase(design.complexity)}
+              </span>
+            )}
           </div>
-          <p className="mt-1 text-xs text-muted">
-            Final price is confirmed in your written quote — fabric and size change it.
-          </p>
+
+          {design.pricing_mode === "fixed" && design.fixed_price_paise ? (
+            <>
+              <div className="mt-4 flex items-end gap-3">
+                <p className="font-display text-3xl text-ink">{inr(design.fixed_price_paise)}</p>
+                <span className="pb-1 text-xs text-muted">
+                  {design.service_scope === "digital" ? "digital file" : "from"}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                Fixed price for the design file. Physical handwork is quoted separately once we see the
+                fabric.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="mt-4 flex items-end gap-3">
+                <p className="font-display text-3xl text-ink">
+                  {inrRange(design.price_min_paise, design.price_max_paise)}
+                </p>
+                <span className="pb-1 text-xs text-muted">indicative</span>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                Quote required — fabric, size and work density change the price.
+              </p>
+            </>
+          )}
 
           {design.description && (
             <p className="mt-5 text-[15px] leading-relaxed text-graphite">{design.description}</p>
           )}
 
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <Link href={`/request?design=${design.code}`} className="btn-primary flex-1 sm:flex-none">
-              <Scissors className="h-4 w-4" aria-hidden />
-              Request a quote
-            </Link>
+            {design.service_scope !== "physical" && (
+              <Link
+                href={`/request?design=${design.code}&service=digital`}
+                className="btn-primary flex-1 sm:flex-none"
+              >
+                <Download className="h-4 w-4" aria-hidden />
+                {design.pricing_mode === "fixed" && design.fixed_price_paise
+                  ? `Buy digital — ${inr(design.fixed_price_paise)}`
+                  : "Quote for the file"}
+              </Link>
+            )}
+            {design.service_scope !== "digital" && (
+              <Link
+                href={`/request?design=${design.code}&service=physical`}
+                className={
+                  design.service_scope === "physical" ? "btn-primary flex-1 sm:flex-none" : "btn-ghost flex-1 sm:flex-none"
+                }
+              >
+                <Scissors className="h-4 w-4" aria-hidden />
+                Order physical work
+              </Link>
+            )}
             <a
               href={`https://wa.me/${whatsapp}?text=${shareText}`}
               target="_blank"

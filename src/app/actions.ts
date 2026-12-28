@@ -37,9 +37,14 @@ export async function submitRequest(formData: FormData): Promise<RequestResult> 
 
   if (!artisan) return { ok: false, error: "Unable to reach the atelier right now." };
 
+  const service = String(formData.get("service") ?? "");
+  const serviceKind = service === "digital" || service === "physical" ? service : null;
+
   const payload = {
     customer_id: user.id,
     artisan_id: artisan.id,
+    service_kind: serviceKind,
+    delivery_pref: serviceKind === "digital" ? ("digital" as const) : null,
     title: String(formData.get("title") ?? "").slice(0, 120) || null,
     garment_type: String(formData.get("garment_type") ?? "") || null,
     fabric: String(formData.get("fabric") ?? "") || null,
@@ -79,6 +84,8 @@ export async function submitRequest(formData: FormData): Promise<RequestResult> 
   }
 
   revalidatePath("/account");
+  revalidatePath("/profile");
+  revalidatePath("/orders");
   revalidatePath("/admin/requests");
   return { ok: true, requestId: created.id };
 }

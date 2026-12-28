@@ -19,6 +19,9 @@ type SearchParams = Promise<{
   placement?: string;
   work?: string;
   occasion?: string;
+  service?: string;
+  pricing?: string;
+  complexity?: string;
   sort?: string;
   page?: string;
 }>;
@@ -52,6 +55,9 @@ export default async function DesignsPage({ searchParams }: { searchParams: Sear
       placement: sp.placement,
       work: sp.work,
       occasion: sp.occasion,
+      service: sp.service === "digital" || sp.service === "physical" ? sp.service : undefined,
+      pricing: sp.pricing === "fixed" || sp.pricing === "quote" ? sp.pricing : undefined,
+      complexity: sp.complexity,
       sort,
       page,
       perPage: 12,
@@ -78,6 +84,14 @@ export default async function DesignsPage({ searchParams }: { searchParams: Sear
     sp.occasion && {
       key: "occasion",
       label: occasions.find((g) => g.slug === sp.occasion)?.name_en ?? sp.occasion,
+    },
+    sp.service && {
+      key: "service",
+      label: sp.service === "digital" ? "Digital file" : "Physical work",
+    },
+    sp.pricing && {
+      key: "pricing",
+      label: sp.pricing === "fixed" ? "Fixed price" : "Quotation",
     },
   ].filter(Boolean) as { key: string; label: string }[];
 
@@ -145,6 +159,24 @@ export default async function DesignsPage({ searchParams }: { searchParams: Sear
           <FacetRow label="Placement" items={placements} paramKey="placement" current={current} />
           <FacetRow label="Work" items={works} paramKey="work" current={current} />
           <FacetRow label="Motif" items={motifs} paramKey="motif" current={current} />
+          <ValueRow
+            label="Service"
+            paramKey="service"
+            current={current}
+            items={[
+              { value: "digital", label: "Digital khaka" },
+              { value: "physical", label: "Physical handwork" },
+            ]}
+          />
+          <ValueRow
+            label="Pricing"
+            paramKey="pricing"
+            current={current}
+            items={[
+              { value: "fixed", label: "Fixed price" },
+              { value: "quote", label: "Quotation" },
+            ]}
+          />
         </div>
 
         {activeFilters.length > 0 && (
@@ -256,6 +288,44 @@ function FacetRow({
             }`}
           >
             {item.name_en}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ValueRow({
+  label,
+  items,
+  paramKey,
+  current,
+}: {
+  label: string;
+  items: { value: string; label: string }[];
+  paramKey: string;
+  current: Record<string, string | undefined>;
+}) {
+  const active = current[paramKey];
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-16 shrink-0 text-[10px] uppercase tracking-[0.16em] text-muted">{label}</span>
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+        {items.map((item) => (
+          <Link
+            key={item.value}
+            href={
+              active === item.value
+                ? hrefWith(current, { [paramKey]: undefined })
+                : hrefWith(current, { [paramKey]: item.value })
+            }
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+              active === item.value
+                ? "border-gold bg-gold-wash text-gold-dark"
+                : "border-line bg-pearl text-graphite hover:border-gold hover:text-ink"
+            }`}
+          >
+            {item.label}
           </Link>
         ))}
       </div>

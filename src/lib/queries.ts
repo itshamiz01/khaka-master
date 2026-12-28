@@ -1,6 +1,24 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Artisan, Category, Design } from "./types";
-import { demoArtisan, demoCategories, demoDesigns, demoOccasions } from "./demo";
+import type {
+  AdminOverview,
+  Artisan,
+  Category,
+  CustomerRow,
+  Design,
+  OrderRow,
+  QuoteRow,
+} from "./types";
+import {
+  demoArtisan,
+  demoCategories,
+  demoCustomers,
+  demoDesigns,
+  demoMonthlyRevenue,
+  demoOccasions,
+  demoOrders,
+  demoQuotes,
+  demoRequests,
+} from "./demo";
 
 /**
  * Every read goes through `safe()`. If the live database is unreachable (as in
@@ -10,6 +28,10 @@ import { demoArtisan, demoCategories, demoDesigns, demoOccasions } from "./demo"
 let demoMode = false;
 export function isDemoData() {
   return demoMode;
+}
+
+function enterDemo() {
+  demoMode = true;
 }
 
 async function safe<T>(label: string, run: () => Promise<T>, fallback: () => T): Promise<T> {
@@ -38,6 +60,9 @@ export type DesignQuery = {
   placement?: string;
   work?: string;
   occasion?: string;
+  service?: "digital" | "physical";
+  pricing?: "fixed" | "quote";
+  complexity?: string;
   sort?: "new" | "trending" | "price_asc" | "price_desc";
   page?: number;
   perPage?: number;
@@ -50,6 +75,9 @@ function demoList({
   placement,
   work,
   occasion,
+  service,
+  pricing,
+  complexity,
   sort = "new",
   page = 1,
   perPage = PAGE_SIZE,
@@ -61,6 +89,10 @@ function demoList({
   if (placement) rows = rows.filter((d) => d.placement === placement);
   if (work) rows = rows.filter((d) => d.work_type === work);
   if (occasion) rows = rows.filter((d) => (demoOccasions[d.id] ?? []).includes(occasion));
+  if (service)
+    rows = rows.filter((d) => d.service_scope === service || d.service_scope === "both");
+  if (pricing) rows = rows.filter((d) => d.pricing_mode === pricing);
+  if (complexity) rows = rows.filter((d) => d.complexity === complexity);
 
   if (q?.trim()) {
     const term = q.trim().toLowerCase();
@@ -94,7 +126,10 @@ export async function listDesigns(
   supabase: SupabaseClient,
   options: DesignQuery = {},
 ): Promise<{ rows: Design[]; total: number; page: number; perPage: number }> {
-  const { q, garment, motif, placement, work, occasion, sort = "new", page = 1, perPage = PAGE_SIZE } = options;
+  const {
+    q, garment, motif, placement, work, occasion, service, pricing, complexity,
+    sort = "new", page = 1, perPage = PAGE_SIZE,
+  } = options;
 
   return safe(
     "listDesigns",
@@ -110,6 +145,9 @@ export async function listDesigns(
       if (motif) query = query.eq("motif_style", motif);
       if (placement) query = query.eq("placement", placement);
       if (work) query = query.eq("work_type", work);
+      if (service) query = query.in("service_scope", [service, "both"]);
+      if (pricing) query = query.eq("pricing_mode", pricing);
+      if (complexity) query = query.eq("complexity", complexity);
 
       if (occasion) {
         const { data: cat, error: catError } = await supabase
@@ -260,4 +298,340 @@ export async function getPublishedCount(supabase: SupabaseClient): Promise<numbe
     },
     () => demoDesigns.length,
   );
+}
+
+/* ── admin console ───────────────────────────────────────────────────────── */
+
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const IN_PROGRESS = new Set([
+  "design_started",
+  "khaka_ready",
+  "work_in_progress",
+  "completed",
+  "packed",
+]);
+const CLOSED = new Set(["cancelled", "returned"]);
+
+function demoOverview(): AdminOverview {
+  const paid = demoOrders.reduce((sum, o) => sum + o.paid_paise, 0);
+  const customers: CustomerRow[] = demoCustomers.map((c) => {
+    const mine = demoOrders.filter((o) => o.customer_id === c.id);
+    return {
+      ...c,
+      order_count: mine.length,
+      paid_paise: mine.reduce((sum, o) => sum + o.paid_paise, 0),
+      last_activity: mine[0]?.created_at ?? c.created_at,
+    };
+  });
+
+  return {
+    newRequests: demoRequests.filter((r) => r.status === "submitted").length,
+    pendingQuotes: demoQuotes.filter((q) => q.status === "draft" || q.status === "sent").length,
+    inProgress: demoOrders.filter((o) => IN_PROGRESS.has(o.status)).length,
+    awaitingPayment: demoOrders.filter((o) => o.paid_paise < o.total_paise && !CLOSED.has(o.status)).length,
+    revenueThisMonth: demoMonthlyRevenue[11].paise,
+    revenueTotal: paid,
+    orderCount: demoOrders.length,
+    repeatCustomers: customers.filter((c) => c.order_count > 1).length,
+    customerCount: demoCustomers.length,
+    designCount: demoDesigns.length,
+    publishedCount: demoDesigns.length,
+    monthly: demoMonthlyRevenue,
+    recentRequests: demoRequests.map((r) => ({
+      id: r.id,
+      title: r.title,
+      customer_name: r.customer_name,
+      status: r.status,
+      created_at: r.created_at,
+    })),
+    topCustomers: [...customers].sort((a, b) => b.paid_paise - a.paid_paise).slice(0, 4),
+  };
+}
+
+export async function getAdminOverview(supabase: SupabaseClient): Promise<AdminOverview> {
+  try {
+    const [requests, quotes, orders, payments, designs, published, customers] = await Promise.all([
+      supabase
+        .from("custom_requests")
+        .select("id,title,status,created_at,customer_id")
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false }),
+      supabase.from("quotes").select("id,status"),
+      supabase
+        .from("orders")
+        .select("id,customer_id,total_paise,paid_paise,status,created_at")
+        .is("deleted_at", null),
+      supabase.from("payments").select("amount_paise,created_at").eq("status", "captured"),
+      supabase.from("designs").select("id", { count: "exact", head: true }).is("deleted_at", null),
+      supabase
+        .from("designs")
+        .select("id", { count: "exact", head: true })
+        .eq("is_published", true)
+        .is("deleted_at", null),
+      supabase.from("profiles").select("id,full_name,email,phone,created_at").eq("role", "customer"),
+    ]);
+
+    for (const result of [requests, quotes, orders, payments, designs, published, customers]) {
+      if (result.error) throw result.error;
+    }
+
+    const requestRows = requests.data ?? [];
+    const quoteRows = quotes.data ?? [];
+    const orderRows = orders.data ?? [];
+    const paymentRows = payments.data ?? [];
+    const customerRows = customers.data ?? [];
+
+    const nameById = new Map(customerRows.map((c) => [c.id as string, (c.full_name as string) ?? null]));
+
+    const paidByCustomer = new Map<string, number>();
+    const ordersByCustomer = new Map<string, number>();
+    const lastByCustomer = new Map<string, string>();
+    for (const order of orderRows) {
+      const id = order.customer_id as string;
+      paidByCustomer.set(id, (paidByCustomer.get(id) ?? 0) + Number(order.paid_paise));
+      ordersByCustomer.set(id, (ordersByCustomer.get(id) ?? 0) + 1);
+      const created = String(order.created_at);
+      if (!lastByCustomer.has(id) || created > (lastByCustomer.get(id) as string)) {
+        lastByCustomer.set(id, created);
+      }
+    }
+
+    const customersOut: CustomerRow[] = customerRows.map((c) => ({
+      id: c.id as string,
+      full_name: (c.full_name as string) ?? null,
+      email: (c.email as string) ?? null,
+      phone: (c.phone as string) ?? null,
+      created_at: String(c.created_at),
+      order_count: ordersByCustomer.get(c.id as string) ?? 0,
+      paid_paise: paidByCustomer.get(c.id as string) ?? 0,
+      last_activity: lastByCustomer.get(c.id as string) ?? String(c.created_at),
+    }));
+
+    const now = new Date();
+    const buckets = new Map<string, number>();
+    for (let i = 11; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.set(`${d.getFullYear()}-${d.getMonth()}`, 0);
+    }
+    let revenueTotal = 0;
+    let revenueThisMonth = 0;
+    for (const payment of paymentRows) {
+      const amount = Number(payment.amount_paise);
+      revenueTotal += amount;
+      const d = new Date(String(payment.created_at));
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (buckets.has(key)) buckets.set(key, (buckets.get(key) ?? 0) + amount);
+      if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) {
+        revenueThisMonth += amount;
+      }
+    }
+
+    const monthly = [...buckets.entries()].map(([key, paise]) => {
+      const month = Number(key.split("-")[1]);
+      return { label: MONTH_LABELS[month], paise };
+    });
+
+    return {
+      newRequests: requestRows.filter((r) => r.status === "submitted").length,
+      pendingQuotes: quoteRows.filter((q) => q.status === "draft" || q.status === "sent").length,
+      inProgress: orderRows.filter((o) => IN_PROGRESS.has(String(o.status))).length,
+      awaitingPayment: orderRows.filter(
+        (o) => Number(o.paid_paise) < Number(o.total_paise) && !CLOSED.has(String(o.status)),
+      ).length,
+      revenueThisMonth,
+      revenueTotal,
+      orderCount: orderRows.length,
+      repeatCustomers: customersOut.filter((c) => c.order_count > 1).length,
+      customerCount: customerRows.length,
+      designCount: designs.count ?? 0,
+      publishedCount: published.count ?? 0,
+      monthly,
+      recentRequests: requestRows.slice(0, 5).map((r) => ({
+        id: r.id as string,
+        title: (r.title as string) ?? null,
+        customer_name: nameById.get(r.customer_id as string) ?? null,
+        status: String(r.status),
+        created_at: String(r.created_at),
+      })),
+      topCustomers: [...customersOut].sort((a, b) => b.paid_paise - a.paid_paise).slice(0, 4),
+    };
+  } catch (error) {
+    enterDemo();
+    console.warn("[data] getAdminOverview fell back to snapshot:", (error as Error).message);
+    return demoOverview();
+  }
+}
+
+async function hydrateOrders(
+  supabase: SupabaseClient,
+  rows: Record<string, unknown>[],
+): Promise<OrderRow[]> {
+  const customerIds = [...new Set(rows.map((r) => r.customer_id as string))].filter(Boolean);
+  const designIds = [...new Set(rows.map((r) => r.design_id as string))].filter(Boolean);
+
+  const [people, designs] = await Promise.all([
+    customerIds.length
+      ? supabase.from("profiles").select("id,full_name,phone").in("id", customerIds)
+      : Promise.resolve({ data: [], error: null }),
+    designIds.length
+      ? supabase.from("designs").select("id,code,title").in("id", designIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (people.error) throw people.error;
+  if (designs.error) throw designs.error;
+
+  const personById = new Map((people.data ?? []).map((p) => [p.id as string, p]));
+  const designById = new Map((designs.data ?? []).map((d) => [d.id as string, d]));
+
+  return rows.map((r) => {
+    const person = personById.get(r.customer_id as string) as
+      | { full_name: string | null; phone: string | null }
+      | undefined;
+    const design = designById.get(r.design_id as string) as
+      | { code: string; title: string }
+      | undefined;
+    return {
+      id: r.id as string,
+      order_no: r.order_no as string,
+      status: String(r.status),
+      service_kind: (r.service_kind as OrderRow["service_kind"]) ?? "physical",
+      delivery_method: (r.delivery_method as OrderRow["delivery_method"]) ?? "courier",
+      total_paise: Number(r.total_paise),
+      paid_paise: Number(r.paid_paise),
+      advance_paise: Number(r.advance_paise),
+      created_at: String(r.created_at),
+      expected_delivery: (r.expected_delivery as string) ?? null,
+      tracking_no: (r.tracking_no as string) ?? null,
+      customer_id: r.customer_id as string,
+      customer_name: person?.full_name ?? null,
+      customer_phone: person?.phone ?? null,
+      design_code: design?.code ?? null,
+      design_title: design?.title ?? null,
+    };
+  });
+}
+
+export async function listOrders(
+  supabase: SupabaseClient,
+  customerId?: string,
+): Promise<OrderRow[]> {
+  try {
+    let query = supabase
+      .from("orders")
+      .select(
+        "id,order_no,status,service_kind,delivery_method,total_paise,paid_paise,advance_paise,created_at,expected_delivery,tracking_no,customer_id,design_id",
+      )
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false });
+
+    if (customerId) query = query.eq("customer_id", customerId);
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    return await hydrateOrders(supabase, data ?? []);
+  } catch (error) {
+    enterDemo();
+    console.warn("[data] listOrders fell back to snapshot:", (error as Error).message);
+    const rows = (customerId
+      ? demoOrders.filter((o) => o.customer_id === customerId)
+      : demoOrders) as unknown as OrderRow[];
+    return rows;
+  }
+}
+
+export async function listQuotes(supabase: SupabaseClient): Promise<QuoteRow[]> {
+  try {
+    const { data, error } = await supabase
+      .from("quotes")
+      .select("id,version,status,amount_paise,advance_paise,valid_until,created_at,request_id")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    const rows = data ?? [];
+    const requestIds = [...new Set(rows.map((r) => r.request_id as string))].filter(Boolean);
+    const { data: requests } = requestIds.length
+      ? await supabase.from("custom_requests").select("id,title,customer_id").in("id", requestIds)
+      : { data: [] as { id: string; title: string | null; customer_id: string }[] };
+
+    const customerIds = [...new Set((requests ?? []).map((r) => r.customer_id))];
+    const { data: people } = customerIds.length
+      ? await supabase.from("profiles").select("id,full_name").in("id", customerIds)
+      : { data: [] as { id: string; full_name: string | null }[] };
+
+    const requestById = new Map((requests ?? []).map((r) => [r.id, r]));
+    const nameById = new Map((people ?? []).map((p) => [p.id, p.full_name]));
+
+    return rows.map((r) => {
+      const request = requestById.get(r.request_id as string);
+      return {
+        id: r.id as string,
+        version: Number(r.version),
+        status: String(r.status),
+        amount_paise: Number(r.amount_paise),
+        advance_paise: Number(r.advance_paise),
+        valid_until: (r.valid_until as string) ?? null,
+        created_at: String(r.created_at),
+        request_title: request?.title ?? null,
+        customer_name: request ? (nameById.get(request.customer_id) ?? null) : null,
+      };
+    });
+  } catch (error) {
+    enterDemo();
+    console.warn("[data] listQuotes fell back to snapshot:", (error as Error).message);
+    return demoQuotes as QuoteRow[];
+  }
+}
+
+export async function listCustomers(supabase: SupabaseClient): Promise<CustomerRow[]> {
+  try {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id,full_name,email,phone,created_at")
+      .eq("role", "customer")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    const { data: orders, error: orderError } = await supabase
+      .from("orders")
+      .select("customer_id,paid_paise,created_at")
+      .is("deleted_at", null);
+    if (orderError) throw orderError;
+
+    const paid = new Map<string, number>();
+    const counts = new Map<string, number>();
+    const last = new Map<string, string>();
+    for (const order of orders ?? []) {
+      const id = order.customer_id as string;
+      paid.set(id, (paid.get(id) ?? 0) + Number(order.paid_paise));
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+      const created = String(order.created_at);
+      if (!last.has(id) || created > (last.get(id) as string)) last.set(id, created);
+    }
+
+    return (data ?? []).map((c) => ({
+      id: c.id as string,
+      full_name: (c.full_name as string) ?? null,
+      email: (c.email as string) ?? null,
+      phone: (c.phone as string) ?? null,
+      created_at: String(c.created_at),
+      order_count: counts.get(c.id as string) ?? 0,
+      paid_paise: paid.get(c.id as string) ?? 0,
+      last_activity: last.get(c.id as string) ?? String(c.created_at),
+    }));
+  } catch (error) {
+    enterDemo();
+    console.warn("[data] listCustomers fell back to snapshot:", (error as Error).message);
+    const rows: CustomerRow[] = demoCustomers.map((c) => {
+      const mine = demoOrders.filter((o) => o.customer_id === c.id);
+      return {
+        ...c,
+        order_count: mine.length,
+        paid_paise: mine.reduce((sum, o) => sum + o.paid_paise, 0),
+        last_activity: mine[0]?.created_at ?? c.created_at,
+      };
+    });
+    return rows;
+  }
 }

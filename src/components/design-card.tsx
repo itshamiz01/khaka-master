@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Clock, Sparkles } from "lucide-react";
 import type { Design } from "@/lib/types";
 import { coverOf, mediaUrl, placeholderTint } from "@/lib/media";
-import { inrRange, leadTime } from "@/lib/format";
+import { inr, inrRange, leadTime } from "@/lib/format";
 
 export function DesignCard({ design, priority = false }: { design: Design; priority?: boolean }) {
   const cover = coverOf(design);
@@ -58,7 +58,18 @@ export function DesignCard({ design, priority = false }: { design: Design; prior
 
         <div className="mt-3 space-y-1">
           <h3 className="font-display text-lg leading-tight text-ink">{design.title}</h3>
-          <p className="text-sm font-medium text-graphite">{inrRange(design.price_min_paise, design.price_max_paise)}</p>
+          {design.pricing_mode === "fixed" && design.fixed_price_paise ? (
+            <p className="text-sm font-medium text-graphite">
+              {inr(design.fixed_price_paise)}
+              <span className="ml-1 text-[10px] font-normal uppercase tracking-wide text-emerald">
+                fixed
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm font-medium text-graphite">
+              {inrRange(design.price_min_paise, design.price_max_paise)}
+            </p>
+          )}
           <p className="flex items-center gap-1.5 text-xs text-muted">
             <Clock className="h-3.5 w-3.5" aria-hidden />
             {leadTime(design.lead_time_days)}

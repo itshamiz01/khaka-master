@@ -14,10 +14,13 @@ const MAX_BYTES = 20 * 1024 * 1024;
 export function RequestForm({
   categories,
   presetDesign,
+  presetService,
 }: {
   categories: Category[];
   presetDesign?: string;
+  presetService?: "digital" | "physical";
 }) {
+  const [service, setService] = useState<"digital" | "physical">(presetService ?? "physical");
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -104,7 +107,8 @@ export function RequestForm({
           delivery date — usually within 24 hours. You can follow it from your account.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/account" className="btn-primary">View my requests</Link>
+          <Link href="/orders" className="btn-primary">View my orders</Link>
+          <Link href="/profile" className="btn-ghost">My profile</Link>
           <Link href="/designs" className="btn-ghost">Keep browsing</Link>
         </div>
       </div>
@@ -114,6 +118,38 @@ export function RequestForm({
   return (
     <form onSubmit={onSubmit} className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_.85fr]">
       <div className="space-y-5">
+        <fieldset>
+          <legend className="label">What do you need?</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {[
+              { value: "digital" as const, title: "Digital khaka", hint: "A tracing file you print and work from" },
+              { value: "physical" as const, title: "Physical handwork", hint: "We embroider your fabric and ship it back" },
+            ].map((option) => (
+              <label
+                key={option.value}
+                className={`cursor-pointer rounded-xl border px-4 py-3 transition-colors ${
+                  service === option.value
+                    ? "border-ink bg-ink text-ivory"
+                    : "border-line bg-pearl text-graphite hover:border-gold"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="service"
+                  value={option.value}
+                  checked={service === option.value}
+                  onChange={() => setService(option.value)}
+                  className="sr-only"
+                />
+                <span className="block text-[13px] font-medium">{option.title}</span>
+                <span className={`mt-0.5 block text-[11px] ${service === option.value ? "text-ivory/70" : "text-muted"}`}>
+                  {option.hint}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
         {presetDesign && (
           <p className="rounded-xl border border-gold/30 bg-gold-wash/70 px-4 py-3 text-xs text-graphite">
             Requesting based on design <strong className="font-medium">{presetDesign}</strong>. Tell us

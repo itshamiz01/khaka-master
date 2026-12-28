@@ -95,3 +95,84 @@ Missing pieces, landing in migration `0005` at M2:
 **M1 is live in preview:** home page with editorial hero, trending/latest/premium sections, occasion collections, the full gallery with search + 4 facet groups + sort + pagination, design detail pages with specs and WhatsApp/quote CTAs, sign-up/sign-in, the structured custom-request form with file upload, and an admin console with dashboard, design list, publish toggle and a design editor with photo upload.
 
 Deviations are listed in `docs/PLAN.md` §16, not hidden.
+
+---
+
+# Round 2 — “Final Product Requirements v2.0” + “Master UI/UX Prompt” (28 Dec)
+
+**Verdict:** ✅ the business model is right and is now built · 🔧 the screen inventory is a roadmap, not a sprint · ⛔ Flutter/FCM/Play Store still refused.
+
+## 1. The genuinely important change — accepted and shipped
+
+The four order types are the best idea in either document, because they resolve a contradiction the
+first version had: a khaka is **two products**. The tracing is a file. The embroidery is labour. They
+have different costs, different delivery and different risk.
+
+| Order type | Pricing | Delivery | Status |
+|---|---|---|---|
+| Existing digital khaka | Fixed or quote | Digital | ✅ schema + UI |
+| Custom digital khaka | Quotation | Digital | ✅ schema, quoting UI in M2 |
+| Existing embroidery | Fixed or quote | Physical | ✅ schema + UI |
+| Custom embroidery | Quotation | Physical | ✅ schema, quoting UI in M2 |
+
+Shipped in **migration `0005_service_model.sql`** and the app:
+
+- `designs.service_scope` (`digital` / `physical` / `both`), `pricing_mode` (`fixed` / `quote`),
+  `fixed_price_paise`, `complexity`, `file_formats`, `is_available` — with a database constraint that a
+  fixed price **must** exist when the mode is fixed and **must not** linger when it isn't.
+- `orders.service_kind` + `delivery_method` (`digital` / `courier` / `pickup`) so a digital order can
+  never be pushed through shipping stages.
+- `custom_requests.service_kind`, `delivery_pref`, `complexity`, `file_format`, `is_draft`.
+- **`digital_deliveries`** — the part of §9 that actually matters: every paid file gets an unguessable
+  token, an expiry, a download ceiling, a version history and a revocation timestamp. Two
+  security-definer RPCs (`issue_digital_delivery`, `redeem_digital_download`) enforce it, and the token
+  only works for the order's own customer or an admin. No permanent public URLs, by construction.
+- Storefront: service and pricing badges on every design, a real price for fixed items, “Quote for the
+  file” / “Order physical work” buttons that only render when that design supports them, and gallery
+  filters for digital/physical and fixed/quotation.
+
+## 2. The admin dashboard — accepted, built
+
+Built to the reference you sent: persistent sidebar, quick-action row, six KPI tiles, a 12-month
+revenue chart, and a right rail with customer insights, top customers and retention — but rendered in
+the Khaka palette (ivory, gold, ink) rather than a generic pastel template.
+
+Real screens now: **Overview, Orders, Enquiries, Quotations, Customers, Design gallery.** Payments,
+Shipping, Calendar and Settings are shown greyed with a "soon" tag rather than pretending to work.
+
+Two deliberate choices:
+1. **No fake numbers.** Every figure comes from the database. Where there is no data (no orders yet),
+   the screen says so instead of showing a populated demo. The one exception is the sandbox preview,
+   which is flagged by a banner.
+2. **Read-only where the workflow doesn't exist yet.** You can't mark an order shipped, because the
+   status machine, payment gate and audit trail that must accompany that click arrive in M3.
+
+## 3. Accepted, but scheduled rather than built today
+
+| From the spec | Where it lands | Note |
+|---|---|---|
+| Quotation builder, versions, accept/reject/amend | **M2** | Versioning, supersede chain and locked accepted prices are already enforced in Postgres |
+| Design annotation tool (draw, circle, arrow, label, undo) | **M2** | Will be a real canvas with original + annotated versions stored separately — as you insisted, no fake buttons |
+| Draft enquiries (“save and continue later”) | **M2** | `custom_requests.is_draft` exists now; the UI resumes in M2 |
+| Measurements records, upload library, tags, notes, 360° timeline | **M2** | CRM tables, as agreed in round 1 |
+| Digital file delivery UI, download history | **M3** | Backend already built and tested |
+| Notifications | **M3** | Web push / email first; FCM only if a native app ever exists |
+| Reports & exports (CSV/PDF) | **M5** | |
+| Annotation of progress photos, package photos | **M3** | |
+
+## 4. Refused, with reasons
+
+| Refused | Why |
+|---|---|
+| **Flutter + Play Store + Firebase Cloud Messaging** | Third time asked. Repeating the same answer: not buildable here, not necessary to take an order, and it discards a working PWA. If you decide you want it, say so plainly and I'll stop web work — but it is a month, not a milestone. |
+| **Razorpay integration now** | No merchant account or KYC yet. The `PaymentProvider` interface is mock-first so Razorpay is a swap, not a rewrite. Never treat a client-side success screen as proof of payment — that rule is already in the schema. |
+| **“100% production-ready, enterprise-grade”** | There is no user yet. Polish follows first revenue, not the other way round. |
+| **Their 24-table list as a spec** | Ours already has 27 + 4 new, with RLS, enums, invariants and a validated state machine. Their table names were used as a checklist, not a design. |
+| **Bottom nav as the *only* navigation on desktop** | Kept as a mobile tab bar (five tabs, exactly as drawn); desktop keeps the editorial header. A five-icon bar on a 1440px screen wastes the medium. |
+
+## 5. What I did **not** quietly change
+
+- Catalogue photography is still AI-generated placeholder, not the artisan's real work.
+- The quote builder still doesn't exist, so an enquiry still cannot become a price inside the app.
+- Admin screens are verified by build and type-check, not by clicking through a live session: this
+  sandbox cannot authenticate against Supabase (no network egress). The Vercel deployment can.

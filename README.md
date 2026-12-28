@@ -14,7 +14,11 @@ taxonomy and 12 seeded designs; `scripts/validate-schema.py` runs 22 behavioural
 The Next.js storefront and admin console are running: gallery with search and filters, design detail
 pages, email auth, custom request form with uploads, and admin design management.
 
-Next: **M2** — quote builder, measurements, collections, CRM notes.
+The catalogue understands **four order types** (digital or physical × fixed price or quotation), and
+the admin console is a real dashboard (sidebar, KPIs, revenue chart, customer insights, orders,
+quotations, customers).
+
+Next: **M2** — quote builder, measurements, annotation tool, CRM timeline.
 
 ## Run locally
 

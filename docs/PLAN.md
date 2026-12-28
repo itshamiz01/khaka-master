@@ -378,8 +378,18 @@ PWA install + offline gallery cache · SEO (design pages indexed, WhatsApp/socia
   snapshot of the same seed with a visible “Preview data” banner. On Vercel the live database is used.
   This is the one thing I could not verify end-to-end from here.
 
+### M1.5 — service model + admin console (also shipped)
+- ✅ **Migration 0005**: four order types (digital/physical × fixed/quote), `digital_deliveries` with
+  tokenised, expiring, revocable downloads, and two security-definer RPCs.
+- ✅ Admin console rebuilt as a real dashboard: sidebar, six KPIs, 12-month revenue chart, customer
+  insights, top customers, retention; plus Orders, Quotations and Customers screens with real queries.
+- ✅ Customer shell moved to five tabs (Home · Explore · Create · Orders · Profile) with a fixed
+  mobile tab bar; `/orders` and `/profile` are new, `/account` redirects.
+- ✅ Design pages and the gallery now understand service scope and pricing mode.
+
 ### Not built
-Quote builder, order pipeline, payments, chat (M2–M4). Inventory, loyalty, analytics (M4–M5).
+Quote builder, order pipeline/status changes, payments, digital-delivery UI, chat (M2–M4). Inventory,
+loyalty, analytics (M4–M5).
 
 ## 17. Next step
 

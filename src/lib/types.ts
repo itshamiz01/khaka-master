@@ -43,8 +43,20 @@ export type Design = {
   view_count: number;
   like_count: number;
   published_at: string | null;
+  service_scope?: ServiceScope;
+  pricing_mode?: PricingMode;
+  fixed_price_paise?: number | null;
+  complexity?: Complexity;
+  file_formats?: string[];
+  is_available?: boolean;
   design_media?: DesignMedia[];
 };
+
+export type ServiceScope = "digital" | "physical" | "both";
+export type PricingMode = "fixed" | "quote";
+export type Complexity = "simple" | "medium" | "intricate" | "bridal";
+export type ServiceKind = "digital" | "physical";
+export type DeliveryMethod = "digital" | "courier" | "pickup";
 
 export type Artisan = {
   id: string;
@@ -68,4 +80,69 @@ export type PublicProfile = {
   phone: string | null;
   role: "customer" | "artisan" | "staff" | "admin";
   locale: string;
+};
+
+export type OrderRow = {
+  id: string;
+  order_no: string;
+  status: string;
+  service_kind: ServiceKind;
+  delivery_method: DeliveryMethod;
+  total_paise: number;
+  paid_paise: number;
+  advance_paise: number;
+  created_at: string;
+  expected_delivery: string | null;
+  tracking_no: string | null;
+  customer_id: string;
+  customer_name: string | null;
+  customer_phone: string | null;
+  design_code: string | null;
+  design_title: string | null;
+};
+
+export type QuoteRow = {
+  id: string;
+  version: number;
+  status: string;
+  amount_paise: number;
+  advance_paise: number;
+  valid_until: string | null;
+  created_at: string;
+  request_title: string | null;
+  customer_name: string | null;
+};
+
+export type CustomerRow = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  created_at: string;
+  order_count: number;
+  paid_paise: number;
+  last_activity: string | null;
+};
+
+export type AdminOverview = {
+  newRequests: number;
+  pendingQuotes: number;
+  inProgress: number;
+  awaitingPayment: number;
+  revenueThisMonth: number;
+  revenueTotal: number;
+  orderCount: number;
+  repeatCustomers: number;
+  customerCount: number;
+  designCount: number;
+  publishedCount: number;
+  monthly: { label: string; paise: number }[];
+  recentRequests: {
+    id: string;
+    title: string | null;
+    customer_name: string | null;
+    status: string;
+    created_at: string;
+  }[];
+  topCustomers: CustomerRow[];
 };

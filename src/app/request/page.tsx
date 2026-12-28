@@ -14,7 +14,7 @@ export const metadata = {
 export default async function RequestPage({
   searchParams,
 }: {
-  searchParams: Promise<{ design?: string }>;
+  searchParams: Promise<{ design?: string; service?: string }>;
 }) {
   const sp = await searchParams;
   const [profile, supabase] = await Promise.all([getProfile(), createClient()]);
@@ -38,6 +38,7 @@ export default async function RequestPage({
         <RequestForm
           categories={categories.map((c) => ({ slug: c.slug, name: c.name_en, kind: c.kind }))}
           presetDesign={sp.design}
+          presetService={sp.service === "digital" || sp.service === "physical" ? sp.service : undefined}
         />
       ) : (
         <div className="mt-8 max-w-xl rounded-xl2 border border-gold/30 bg-gold-wash/60 p-6 sm:p-8">

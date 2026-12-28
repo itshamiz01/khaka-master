@@ -9,6 +9,8 @@ import "@fontsource/inter/600.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { BottomNav } from "@/components/bottom-nav";
+import { HideOnAdmin } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
@@ -44,11 +46,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <SiteHeader />
-        <main id="main" className="flex-1">
+        <HideOnAdmin>
+          <SiteHeader />
+        </HideOnAdmin>
+        <main id="main" className="flex-1 pb-20 md:pb-0">
           {children}
         </main>
-        <SiteFooter />
+        <HideOnAdmin>
+          <SiteFooter />
+          <BottomNav />
+        </HideOnAdmin>
       </body>
     </html>
   );

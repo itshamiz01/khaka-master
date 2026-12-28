@@ -157,3 +157,20 @@ where (c.slug = 'bridal' and d.garment_type in ('lehenga','bridal-set','sherwani
    or (c.slug = 'party' and d.garment_type in ('blouse','fancy-dress'))
    or (c.slug = 'seasonal' and d.garment_type = 'boutique-collection')
 on conflict do nothing;
+
+-- ── service model (mirrors migration 0005) ────────────────────────────────
+-- Digital khaka is the file; physical handwork is labour. Some designs are both.
+update public.designs set service_scope = 'both',     pricing_mode = 'fixed', fixed_price_paise = 120000,
+       complexity = 'medium',    file_formats = '{pdf,jpg}' where code = 'KM-SAR-1004';
+update public.designs set service_scope = 'digital',  pricing_mode = 'fixed', fixed_price_paise = 49900,
+       complexity = 'simple',    file_formats = '{pdf,png}' where code = 'KM-SUT-1009';
+update public.designs set service_scope = 'both',     pricing_mode = 'fixed', fixed_price_paise = 90000,
+       complexity = 'medium',    file_formats = '{pdf,jpg}' where code = 'KM-DUP-1008';
+update public.designs set service_scope = 'both',     pricing_mode = 'fixed', fixed_price_paise = 60000,
+       complexity = 'simple',    file_formats = '{pdf}'     where code = 'KM-KUR-1010';
+update public.designs set service_scope = 'both',     pricing_mode = 'quote',  complexity = 'bridal'
+ where code in ('KM-BRD-1001', 'KM-BRD-1002');
+update public.designs set service_scope = 'physical', pricing_mode = 'quote',  complexity = 'intricate'
+ where code in ('KM-SAR-1003', 'KM-BLO-1005', 'KM-SHR-1007', 'KM-FAN-1011', 'KM-BOU-1012');
+update public.designs set service_scope = 'both',     pricing_mode = 'quote',  complexity = 'medium'
+ where code = 'KM-BLO-1006';
