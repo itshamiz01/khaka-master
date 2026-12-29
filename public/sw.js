@@ -13,7 +13,7 @@
  *   • Bump CACHE_VERSION on a deploy; old caches are deleted on activate.
  */
 
-const CACHE_VERSION = "khaka-v2-63";
+const CACHE_VERSION = "khaka-v2-64";
 const SHELL = [
   "/offline.html",
   "/icons/icon-192.png",

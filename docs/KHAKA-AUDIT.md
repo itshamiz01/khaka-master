@@ -59,11 +59,14 @@ repeat at the border.
 generator skips those parts, so a rebuild can never overwrite a drawn sheet with a code
 one.
 
-**Where this stands, measured:** twenty-seven listings are fully drawn, sheet for sheet —
-all seven sherwanis (KM-SHW-2401 to 2407), all eight men's kurtas (KM-MKR-2001 to 2008),
-all seven women's kurtas (KM-WKR-2101 to 2107) and eight of the ten bridal blouses
-(KM-BLS-2201 to 2208). That is **220 of 425 sheets**. The remaining 23 listings still show the code-drawn sheets until
-their turn comes; **205 sheets are still to be drawn**, at roughly ten a session.
+**Where this stands, measured:** thirty-two listings are fully drawn, sheet for sheet —
+all eight men's kurtas (KM-MKR-2001 to 2008), all seven women's kurtas (KM-WKR-2101 to 2107),
+all ten bridal blouses (KM-BLS-2201 to 2210), the first three lehengas (KM-LHG-2301 to 2303)
+and five of the seven sherwanis (KM-SHW-2403 to 2407). That is **263 of 425 sheets**. The
+remaining 18 listings still show the code-drawn sheets until their turn comes; **162 sheets
+are still to be drawn**, at roughly ten a session. The queue is now two sherwanis
+(KM-SHW-2401, 2402), five lehengas (KM-LHG-2304 to 2308) and the ten zari pieces
+(KM-ZAR-2501 to 2510).
 
 Those numbers are not remembered, they are counted. `node scripts/catalogue/drawn-status.mjs`
 walks every folder under `public/catalogue/v2/`, decides drawn-versus-code from the pixels
