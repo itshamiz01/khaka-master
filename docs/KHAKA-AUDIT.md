@@ -26,7 +26,9 @@ production khaka. Each listing says so on the page.
 ## 1a. What the drawings actually look like
 
 The sheets are drawn in the language of a working atelier tracing, not as illustrations:
-cream paper, fine black ink, every composition mirrored about a centre line. Parts that a
+**plain white paper**, fine black ink, every composition mirrored about a centre line where
+the garment is symmetrical — and deliberately left asymmetric where it is not (the aari
+blouse sweeps from one shoulder to the opposite hip, and its sheets say so). Parts that a
 karigar works flat — the yoke, the neck edge, the pallu end, the hem — are massed with
 scrollwork, roses, leaves and curling stems rather than filled with a colour block.
 
@@ -57,11 +59,18 @@ repeat at the border.
 generator skips those parts, so a rebuild can never overwrite a drawn sheet with a code
 one.
 
-**Where this stands:** twenty-three listings are fully drawn, sheet for sheet — five
-sherwanis (KM-SHW-2403 to 2407), all eight men's kurtas (KM-MKR-2001 to 2008), all seven
-women's kurtas (KM-WKR-2101 to 2107) and three bridal blouses (KM-BLS-2201 to 2203). That
-is 188 of 425 sheets. The remaining 27 listings still show the code-drawn sheets until
-their turn comes; 237 sheets are still to be drawn, at roughly ten a session.
+**Where this stands, measured:** twenty-seven listings are fully drawn, sheet for sheet —
+all seven sherwanis (KM-SHW-2401 to 2407), all eight men's kurtas (KM-MKR-2001 to 2008),
+all seven women's kurtas (KM-WKR-2101 to 2107) and eight of the ten bridal blouses
+(KM-BLS-2201 to 2208). That is **220 of 425 sheets**. The remaining 23 listings still show the code-drawn sheets until
+their turn comes; **205 sheets are still to be drawn**, at roughly ten a session.
+
+Those numbers are not remembered, they are counted. `node scripts/catalogue/drawn-status.mjs`
+walks every folder under `public/catalogue/v2/`, decides drawn-versus-code from the pixels
+(a vector sheet is flat fills and repeats the same colour; a drawn sheet is a photograph of
+paper and ink and almost never repeats one), and prints the totals. An earlier revision of
+this page claimed 23 listings and 188 sheets while the folders held 22 and 179; the script
+exists so that cannot happen again.
 
 ## 2. How a pattern is tied to its product
 
@@ -84,7 +93,13 @@ each design states which parts it actually needs via `parts_add` / `parts_drop`.
 Before this pass, the sheets were a thin outline with a handful of generic rosettes: the same
 visual language on a kurta and on a saree border, and no relationship to the garment in the hero.
 
-The renderer (`scripts/catalogue/sheets.mjs`) now draws every sheet from its own design row:
+The first fix was still code. `scripts/catalogue/sheets.mjs` drew every sheet from its own
+design row — better, but a vector library can only repeat a vocabulary of flowers because it
+cannot see the garment. That renderer is now **history**: it survives only to produce the 205
+sheets that have not been drawn yet, and it skips every part listed in `drawn.json`. Its 23
+remaining listings are a queue, not a plan.
+
+What the code renderer did, for the record:
 
 - **Palette from the design.** The cloth colour is the listing's colour (deep emerald, ivory,
   temple red, powder blue …), and the metal is the listing's technique — gold zari, zardozi,
@@ -103,6 +118,11 @@ The renderer (`scripts/catalogue/sheets.mjs`) now draws every sheet from its own
 
 A test (`src/lib/__tests__/khaka-sheets.test.ts`) fails the build if two designs ever draw the
 same sheet.
+
+One sentence above still reads as present tense — *every sheet carries the code, the part name
+and the legend*. That is true of the code sheets only. A drawn sheet carries **no lettering at
+all**: no code, no part name, no numbers, just the drawing. The listing page prints the code
+and the part name beside it.
 
 ## 4. The listing page
 
