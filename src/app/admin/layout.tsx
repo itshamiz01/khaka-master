@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink, LogOut, Plus } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
@@ -23,9 +24,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between border-r border-line/80 bg-pearl px-4 py-6 lg:flex">
           <div>
             <Link href="/admin" className="mb-8 flex items-center gap-2.5 px-2">
-              <span className="grid h-9 w-9 place-items-center rounded-full border border-gold/50 bg-gold-wash font-display text-lg text-gold-dark">
-                क
-              </span>
+              <Image
+                src="/brand/khaka-mark-96.png"
+                alt=""
+                width={36}
+                height={36}
+                className="h-9 w-9 rounded-[11px] ring-1 ring-gold/25"
+              />
               <span className="leading-tight">
                 <span className="block font-display text-[17px] tracking-tight">Khaka Master</span>
                 <span className="text-[10px] uppercase tracking-[0.16em] text-muted">Atelier console</span>
@@ -74,9 +79,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <header className="sticky top-0 z-30 border-b border-line/70 bg-[#F5F2EC]/90 backdrop-blur-md lg:hidden">
             <div className="flex items-center justify-between px-4 py-3">
               <Link href="/admin" className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-full border border-gold/50 bg-gold-wash font-display text-base text-gold-dark">
-                  क
-                </span>
+                <Image
+                  src="/brand/khaka-mark-96.png"
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 rounded-[10px] ring-1 ring-gold/25"
+                />
                 <span className="font-display text-base">Khaka Master</span>
               </Link>
               <div className="flex items-center gap-3 text-[11px]">

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Menu, Phone, MessageCircle } from "lucide-react";
 import { getProfile } from "@/lib/auth";
@@ -21,9 +22,15 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-line/70 bg-ivory/85 backdrop-blur-md">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link href="/" className="group flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-full border border-gold/50 bg-gold-wash font-display text-lg text-gold-dark transition-colors group-hover:bg-gold group-hover:text-white">
-            क
-          </span>
+          {/* The atelier's own mark, not a letterform standing in for it. */}
+          <Image
+            src="/brand/khaka-mark-96.png"
+            alt=""
+            width={36}
+            height={36}
+            priority
+            className="h-9 w-9 rounded-[11px] shadow-soft ring-1 ring-gold/25 transition-transform group-hover:scale-[1.03]"
+          />
           <span className="leading-none">
             <span className="block font-display text-lg tracking-tight">Khaka Master</span>
             <span className="mt-0.5 block text-[10px] uppercase tracking-[0.18em] text-muted">
