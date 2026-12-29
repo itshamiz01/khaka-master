@@ -30,6 +30,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#FBF8F1",
     theme_color: "#1C1A17",
     categories: ["shopping", "lifestyle", "design", "business"],
+    // There is no store listing to prefer; saying so explicitly keeps Chromium from
+    // holding back the install prompt while it looks for one.
+    prefer_related_applications: false,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
