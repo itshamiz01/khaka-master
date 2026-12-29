@@ -41,6 +41,26 @@ Each sheet carries:
   `CONCEPT TRACING · AWAITING TECHNICAL VERIFICATION` in the footer of every sheet;
 - a bordered drawing field so nothing printed on the sheet leaves the traced edge.
 
+## 1b. From code-drawn to drawn sheets
+
+The first pass drew every sheet with code and a vector library. The drawings were
+geometric and correct in layout, but they were not the product: a code drawing cannot see
+the garment it belongs to, so it can only repeat a vocabulary of flowers.
+
+Sheets are now **drawn against that listing's own hero photograph**, made as images the
+same way the hero photographs are, then levelled to plain white paper with black ink
+(`scripts/catalogue/whiten.mjs`). Each drawing is traced from the photograph: the collar
+shape, the placket and its buttons, the density of the work at the hem, the cuff band, the
+repeat at the border.
+
+`public/catalogue/v2/<slug>/drawn.json` lists the sheets that have been drawn. The
+generator skips those parts, so a rebuild can never overwrite a drawn sheet with a code
+one.
+
+**Where this stands:** one listing is fully drawn — KM-SHW-2403, Gold Floral Embroidered
+Sherwani, all 11 sheets. The other 49 listings still show the code-drawn sheets until their
+turn comes.
+
 ## 2. How a pattern is tied to its product
 
 `design_media` holds the relationship directly:

@@ -13,7 +13,7 @@
  * Outputs: public/catalogue/v2/<slug>/<slug>-khaka-NN-<component>.png
  *          supabase/migrations/0016_catalogue_50.sql
  */
-import { mkdir, writeFile, access } from "node:fs/promises";
+import { mkdir, writeFile, readFile, access } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { SPECS, TEMPLATES, EXTRA, DROP, COLLECTIONS } from "./specs.mjs";
@@ -71,12 +71,23 @@ for (const spec of SPECS) {
   const media = [];
   const wideTypes = ["cuff", "sleeve-border", "daman", "hem-band", "border", "border-left", "border-right", "border-top", "border-bottom", "waistband"];
 
+  // Sheets drawn by hand (or generated as drawings) are listed in
+  // `drawn.json`; the renderer must never overwrite them.
+  let drawn = new Set();
+  try {
+    drawn = new Set(JSON.parse(await readFile(path.join(dir, "drawn.json"), "utf8")));
+  } catch {
+    drawn = new Set();
+  }
+
   for (const [i, component] of components.entries()) {
     const { w: W, h: H } = sheetSize(component.t);
     const file = `${slug}-khaka-${String(i + 1).padStart(2, "0")}-${component.t}.png`;
-    await sharp(Buffer.from(sheetSvg(spec, component)))
-      .png({ compressionLevel: 9 })
-      .toFile(path.join(dir, file));
+    if (!drawn.has(component.t)) {
+      await sharp(Buffer.from(sheetSvg(spec, component)))
+        .png({ compressionLevel: 9 })
+        .toFile(path.join(dir, file));
+    }
     media.push({
       kind: "pattern",
       path: `/catalogue/v2/${slug}/${file}`,
