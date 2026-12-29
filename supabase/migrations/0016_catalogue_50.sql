@@ -101,10 +101,10 @@ select
   n.design_id, 'pattern'::media_kind,
   '/catalogue/v2/' || n.slug || '/' || n.slug || '-khaka-' || lpad(n.n::text, 2, '0') || '-' || n.type || '.png',
   case when n.type in ('cuff','sleeve-border','daman','hem-band','border','border-left','border-right','border-top','border-bottom','waistband') then 1400 else 1000 end,
-  case when n.type in ('cuff','sleeve-border','daman','hem-band','border','border-left','border-right','border-top','border-bottom','waistband') then 620 else 1000 end,
+  case when n.type in ('cuff','sleeve-border','daman','hem-band','border','border-left','border-right','border-top','border-bottom','waistband') then 620 else 1400 end,
   n.n, false, n.label,
   n.code || '-P' || lpad(n.n::text, 2, '0'),
-  'Concept khaka sheet — awaiting atelier verification'
+  'Concept Khaka — ' || n.label || ' drawn from the design specification; repeat and placement confirmed by the atelier before release'
 from numbered n
 where not exists (
   select 1 from design_media m

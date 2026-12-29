@@ -67,6 +67,12 @@ delivery mode, tags and SEO fields; replace or delete any media; upload addition
 remove and reorder pattern sheets; preview before publishing. Each listing keeps its own collection —
 deleting a sheet from one product never touches another.
 
+## Sheet drawings
+
+Each sheet is drawn from its own listing's colour, metal, motif and garment part, and carries the
+concept label until the atelier verifies it. The full audit — counts, duplicate check, and what
+still needs a human — is in `docs/KHAKA-AUDIT.md`.
+
 ## Current status
 
 All fifty listings are published, each with its own hero photograph and its own complete set of

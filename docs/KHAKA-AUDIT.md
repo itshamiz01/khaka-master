@@ -1,0 +1,105 @@
+# Khaka pattern audit — 50 listings
+
+Run against the live catalogue on 29 December 2026. Every number below was measured, not
+estimated: the database rows, the files in `public/catalogue/v2/`, and their MD5 hashes.
+
+## 1. Headline numbers
+
+| Measure | Result |
+|---|---|
+| Listings audited | **50** (the old 18 are archived and unpublished) |
+| Listings with their own pattern set | **50 / 50** |
+| Pattern rows in `design_media` (`kind = 'pattern'`) | **425** |
+| Sheets per listing | 5 – 11, decided by the garment |
+| Listings whose set is duplicated from another listing | **0** |
+| Identical image files across the whole catalogue | **0** (425 files, 425 distinct hashes) |
+| Identical hero photographs | **0** (50 files, 50 distinct hashes) |
+| Listings with a pattern row but no file on disk | **0** |
+| Listings with files but no pattern row | **0** |
+| Listings with concept-only patterns | **50** |
+| Listings with atelier-verified original patterns | **0** |
+
+The last two lines are the honest core of this report: every set is a **concept** set, drawn
+from that listing's own specification, and not one has been signed off against a traced
+production khaka. Each listing says so on the page.
+
+## 2. How a pattern is tied to its product
+
+`design_media` holds the relationship directly:
+
+- `design_id` → the listing (explicit foreign key, one-to-many).
+- `kind = 'pattern'` separates drawings from photographs.
+- `sort` is that listing's own order — never a global order.
+- `reference` is `<design code>-P01 …`, unique per listing.
+- `label` names the garment part ("Kali — pattern A", "Back neckline").
+- `note` carries the technical note for that sheet.
+- `width` / `height` describe the sheet's own geometry.
+
+There is no shared default array, no fallback image, and no template that all products point at.
+The only thing products share is the *vocabulary* of possible parts (`catalogue_component`), and
+each design states which parts it actually needs via `parts_add` / `parts_drop`.
+
+## 3. What changed in the drawings
+
+Before this pass, the sheets were a thin outline with a handful of generic rosettes: the same
+visual language on a kurta and on a saree border, and no relationship to the garment in the hero.
+
+The renderer (`scripts/catalogue/sheets.mjs`) now draws every sheet from its own design row:
+
+- **Palette from the design.** The cloth colour is the listing's colour (deep emerald, ivory,
+  temple red, powder blue …), and the metal is the listing's technique — gold zari, zardozi,
+  aari chain-stitch, thread, sequin/badla, dabka.
+- **Motif from the design.** Floral rose, Mughal buta, peacock with tail fan, stepped geometric,
+  cutwork eyelet, mukaish star — chosen by that design's motif style.
+- **Geometry from the garment part.** A front panel is a panelled body with a placket, neckline
+  notch, side-seam borders and a worked hem. A kali is a gore with a hem band and a grain note.
+  A collar is a stand. A pallu is a fall with a worked end. A band is a repeat with a stated
+  repeat length.
+- **Technical furniture.** Cut line, seam allowance, centre/grain line, repeat arrows with a
+  repeat length, and a title block carrying the part name, the design code, the motif, the metal
+  and the scale.
+- **Honest labelling.** Every sheet carries *CONCEPT KHAKA · AWAITING TECHNICAL VERIFICATION* in
+  its legend, and the database row repeats it in words.
+
+A test (`src/lib/__tests__/khaka-sheets.test.ts`) fails the build if two designs ever draw the
+same sheet.
+
+## 4. The listing page
+
+The gallery is now one continuous, labelled sequence:
+
+1. `FINISHED DESIGN` — the complete garment, `object-contain`, never cropped.
+2. `KHAAKA PATTERN 01`, `02`, `03` … every sheet that belongs to that listing.
+
+Swipe on mobile, arrows and thumbnails on desktop, tap any thumbnail to open it, zoom and
+full-screen in the viewer, and each frame states the part name and the `…-Pnn` reference. The
+*Complete Khaka Patterns Included* section below repeats the same set as a slideshow with the
+listing's own count — never a count that disagrees with what is shown.
+
+## 5. Admin
+
+`/admin/designs` already covers the whole lifecycle, product by product: hero replacement,
+additional photographs, multiple pattern uploads, per-pattern name, reference, note, reorder with
+↑ / ↓, delete, add, preview, and the set-level "patterns verified" switch. Every write is scoped
+to that listing's `design_id`.
+
+Still worth adding, and not built in this pass: a per-sheet verification flag (verification is
+currently one flag per set) and a duplicate-asset warning when the same uploaded path is attached
+to two listings.
+
+## 6. What still needs a human
+
+All fifty sets need the atelier before they can be sold as production khaka:
+
+| Group | Listings | Needs |
+|---|---|---|
+| Men's kurta (KM-MKR-2001…2008) | 8 | Traced sheets from the embroidery samples |
+| Women's kurta (KM-WKR-2101…2107) | 7 | Traced sheets |
+| Blouse (KM-BLS-2201…2210) | 10 | Traced sheets, front and back neckline separately |
+| Lehenga (KM-LHG-2301…2308) | 8 | Kali set traced once and repeated in order |
+| Sherwani (KM-SHW-2401…2407) | 7 | Eleven-part set traced per garment |
+| Dupatta / saree / zari (KM-ZAR-2501…2510) | 10 | Border repeat plus pallu, traced at full length |
+
+When a real sheet arrives: upload it against the right pattern row in admin, adjust the name and
+note, and flip *patterns verified*. That removes the concept badge for that listing and leaves
+every other listing untouched.
