@@ -60,6 +60,7 @@ export default async function DesignPage({ params }: { params: Params }) {
     alt: media.alt_text || `${design.title} — hand embroidery design ${design.code}`,
     label: media.label || design.title,
     note: media.note ?? design.description ?? null,
+    badge: "FINISHED DESIGN",
     width: media.width,
     height: media.height,
   }));
@@ -71,16 +72,25 @@ export default async function DesignPage({ params }: { params: Params }) {
 
   // The khaka patterns that belong to this design, in the atelier's own order.
   const allPatterns = patternsOf(design);
-  const patternItems: GalleryItem[] = (set.showPatterns ? allPatterns : []).map((media) => ({
+  const visiblePatterns = set.showPatterns ? allPatterns : [];
+  const patternItems: GalleryItem[] = visiblePatterns.map((media, index) => ({
     id: media.id,
     src: mediaUrl(media.storage_path),
-    alt: media.alt_text || media.label || `${design.title} khaka pattern`,
+    alt: media.alt_text || `${design.title} — khaka pattern ${index + 1}, ${media.label ?? "sheet"}`,
     label: media.label,
     reference: media.reference,
     note: media.note,
+    badge: `KHAAKA PATTERN ${String(index + 1).padStart(2, "0")}`,
     width: media.width,
     height: media.height,
   }));
+
+  /**
+   * One gallery, in reading order: the finished design first, then every sheet
+   * that belongs to this listing — numbered, labelled and never borrowed from
+   * another product. The dedicated section below repeats the set as a slideshow.
+   */
+  const galleryItems: GalleryItem[] = [...photoItems, ...patternItems];
 
   const setPricePaise =
     design.pricing_mode === "fixed" && design.fixed_price_paise ? design.fixed_price_paise : null;
@@ -130,7 +140,7 @@ export default async function DesignPage({ params }: { params: Params }) {
         {/* Gallery */}
         <div>
           <div className="relative">
-            <ProductGallery items={photoItems} title={design.title} />
+            <ProductGallery items={galleryItems} title={design.title} />
             <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-ink/80 px-3 py-1.5 text-[11px] font-medium tracking-wider text-ivory backdrop-blur">
               {design.code}
             </span>

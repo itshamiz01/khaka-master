@@ -12,6 +12,8 @@ export type GalleryItem = {
   label?: string | null;
   reference?: string | null;
   note?: string | null;
+  /** "FINISHED DESIGN", "KHAAKA PATTERN 01" … shown on the stage and the thumb. */
+  badge?: string | null;
   /** width/height of the source file, when known — decides how much room a khaka needs. */
   width?: number | null;
   height?: number | null;
@@ -77,6 +79,11 @@ export function Lightbox({
       <div className="flex items-center justify-between gap-3 px-4 py-3 text-ivory sm:px-6">
         <div className="min-w-0">
           <p className="truncate text-[13px] font-medium">
+            {active.badge && (
+              <span className="mr-2 rounded bg-gold/25 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-ivory">
+                {active.badge}
+              </span>
+            )}
             {active.label || active.alt}
             {active.reference && (
               <span className="ml-2 rounded bg-ivory/10 px-1.5 py-0.5 text-[10px] tracking-wider text-ivory/80">
@@ -242,6 +249,11 @@ export function ProductGallery({ items, title }: { items: GalleryItem[]; title: 
           sizes="(max-width: 1024px) 100vw, 620px"
           className="object-contain object-center p-1 transition-opacity duration-300 group-hover:opacity-95"
         />
+        {current.badge && (
+          <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-ivory/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink shadow-sm backdrop-blur">
+            {current.badge}
+          </span>
+        )}
         <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-ink/75 px-3 py-1.5 text-[11px] font-medium text-ivory backdrop-blur transition-colors group-hover:bg-ink">
           <Maximize2 className="h-3 w-3" aria-hidden />
           View full size
@@ -262,6 +274,11 @@ export function ProductGallery({ items, title }: { items: GalleryItem[]; title: 
                 }`}
               >
                 <Image src={item.src} alt="" fill sizes="64px" className="object-contain p-0.5" />
+                {item.badge && item.badge.startsWith("KHAAKA") && (
+                  <span className="pointer-events-none absolute bottom-0 left-0 right-0 bg-ink/70 py-[1px] text-center text-[8px] font-semibold uppercase tracking-wider text-ivory">
+                    {item.badge.replace("KHAAKA PATTERN ", "P")}
+                  </span>
+                )}
               </button>
             </li>
           ))}
