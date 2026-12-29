@@ -142,9 +142,15 @@ function buta(cx, cy, r, c) {
   let s = `<path d="${d}" fill="none" stroke="${c.main}" stroke-width="${r * 0.11}"/>`;
   s += `<path d="M ${cx} ${cy - r * 0.55} q ${r * 0.28} ${r * 0.3} 0 ${r * 0.72} q ${-r * 0.28} ${-r * 0.42} 0 ${-r * 0.72} Z" fill="${c.main}" opacity="0.55"/>`;
   s += `<path d="M ${cx} ${cy - r} q ${r * 0.5} ${-r * 0.3} ${r * 0.62} ${-r * 0.62}" fill="none" stroke="${c.main}" stroke-width="${r * 0.1}"/>`;
-  for (let i = 0; i < 4; i++) {
-    const a = -Math.PI / 2 + ((i - 1.5) * Math.PI) / 5;
+  s += `<path d="M ${cx - r * 0.5} ${cy + r * 0.55} q ${r * 0.5} ${r * 0.3} ${r} 0" fill="none" stroke="${c.alt}" stroke-width="${r * 0.06}"/>`;
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + ((i - 2) * Math.PI) / 6;
     s += `<circle cx="${cx + Math.cos(a) * r * 0.52}" cy="${cy + Math.sin(a) * r * 0.52}" r="${r * 0.09}" fill="${c.alt}"/>`;
+  }
+  // flanking curls, the way a buta is usually dressed
+  for (const dir of [-1, 1]) {
+    s += `<path d="M ${cx + dir * r * 0.2} ${cy + r * 0.75} q ${dir * r * 0.5} ${-r * 0.2} ${dir * r * 0.62} ${-r * 0.55}" fill="none" stroke="${c.main}" stroke-width="${r * 0.07}"/>`;
+    s += `<circle cx="${cx + dir * r * 0.86}" cy="${cy + r * 0.2}" r="${r * 0.08}" fill="${c.main}"/>`;
   }
   return s;
 }
@@ -502,11 +508,15 @@ export function sheetSvg(spec, component) {
         break;
       }
       case "pallu": {
-        art += draw(midX, top + 220, 96 * scale, c.metal);
-        for (let i = 0; i < 4; i++) {
-          art += draw(220 + (i % 2) * (W - 440), top + 430 + Math.floor(i / 2) * 190, 26 * scale, c.metal);
+        art += draw(midX, top + 190, 104 * scale, c.metal);
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            const x = 250 + j * ((W - 500) / 2) + (i % 2 ? 36 : 0);
+            const y = top + 400 + i * 140;
+            art += draw(x, y, 30 * scale, c.metal);
+          }
         }
-        art += workedBand(110, H - 330, W - 220, 86, draw, c.metal, 9, seed);
+        art += workedBand(150, H - 500, W - 300, 86, draw, c.metal, 9, seed);
         break;
       }
       case "jaal": {
