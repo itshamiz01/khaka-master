@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ArrowRight, Check, Download, Share, Smartphone, Sparkles, WifiOff } from "lucide-react";
 import { InstallApp } from "@/components/install-app";
+import { InstallAdvice } from "@/components/install-advice";
 
 export const metadata: Metadata = {
   title: "Install the app",
@@ -72,7 +73,11 @@ export default async function InstallPage() {
             reachable when the signal drops.
           </p>
 
-          <div className="mt-6">
+          {/* Said before the button, not after it: most people who arrive here came from
+              a message, and the browser inside a message app cannot install anything. */}
+          <InstallAdvice />
+
+          <div className="mt-4">
             <InstallApp url={url} />
           </div>
 

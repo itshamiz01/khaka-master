@@ -97,11 +97,13 @@ export function InstallApp({ url }: { url: string }) {
             <p className="flex items-start gap-2 text-[13px] leading-relaxed text-graphite">
               <Smartphone className="mt-[2px] h-4 w-4 shrink-0 text-gold-dark" aria-hidden />
               <span>
-                {platform === "ios"
-                  ? "On iPhone, installing is done from Safari’s Share menu — two taps, below."
-                  : platform === "android"
-                    ? "Use your browser menu → “Install app” (or “Add to Home screen”). If an install button appears above later, tap it."
-                    : "Open this page on your phone to install it. On a computer, use the install icon in the address bar."}
+                {prompt
+                  ? "Tap the button to install."
+                  : platform === "ios"
+                    ? "On iPhone, installing is done from Safari’s Share menu — the steps are above."
+                    : platform === "android"
+                      ? "If an install button does not appear here, the steps above say what your browser needs."
+                      : "Open this page on your phone to install it, or use the install icon in the address bar."}
               </span>
             </p>
           )}
