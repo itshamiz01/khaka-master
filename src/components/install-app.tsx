@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, Download, Share2, Smartphone } from "lucide-react";
+import { InstallDiagnostics } from "@/components/install-diagnostics";
 
 type Platform = "android" | "ios" | "desktop" | "other";
 
@@ -118,6 +119,10 @@ export function InstallApp({ url }: { url: string }) {
       )}
 
       <p className="mt-3 break-all font-mono text-[11px] text-muted">{url}</p>
+
+      {/* The browser's own answer to "why is there no install button?", so a stuck
+          customer can be helped without guessing which device or which menu they saw. */}
+      <InstallDiagnostics promptReady={Boolean(prompt)} />
     </div>
   );
 }

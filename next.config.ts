@@ -17,6 +17,24 @@ const nextConfig: NextConfig = {
   // Next compresses text responses by default (gzip); Vercel upgrades that to
   // brotli at the edge. Stated explicitly so nobody "optimises" it away.
   compress: true,
+  async headers() {
+    return [
+      {
+        // The worker must be re-fetched on every visit, or an old copy keeps serving
+        // an old cache after a deploy. Scoped to the root because it is served from /.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        // Same reasoning for the manifest: an installed app reads it on each launch.
+        source: "/manifest.webmanifest",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
