@@ -67,6 +67,12 @@ delivery mode, tags and SEO fields; replace or delete any media; upload addition
 remove and reorder pattern sheets; preview before publishing. Each listing keeps its own collection —
 deleting a sheet from one product never touches another.
 
+## Current status
+
+All fifty listings are published, each with its own hero photograph and its own complete set of
+khaka sheets. Every set is still marked `patterns_concept = true` and `patterns_verified = false`
+— they are concept drawings until the atelier checks them, and the badge on each listing says so.
+
 ## Publishing a listing
 
 A listing goes live the moment its hero file lands in its folder and the publish reconcile runs —
