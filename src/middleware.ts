@@ -174,6 +174,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except static assets and public images.
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|catalogue/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|catalogue/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js)$).*)",
   ],
 };
