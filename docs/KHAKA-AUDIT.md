@@ -57,11 +57,11 @@ repeat at the border.
 generator skips those parts, so a rebuild can never overwrite a drawn sheet with a code
 one.
 
-**Where this stands:** sixteen listings are fully drawn, sheet for sheet — five sherwanis
-(KM-SHW-2403 to 2407), all eight men's kurtas (KM-MKR-2001 to 2008) and three women's
-kurtas (KM-WKR-2101, 2103, 2104). That is 129 of 425 sheets. The remaining 34 listings
-still show the code-drawn sheets until their turn comes; 296 sheets are still to be drawn,
-at roughly ten a session.
+**Where this stands:** twenty-three listings are fully drawn, sheet for sheet — five
+sherwanis (KM-SHW-2403 to 2407), all eight men's kurtas (KM-MKR-2001 to 2008), all seven
+women's kurtas (KM-WKR-2101 to 2107) and three bridal blouses (KM-BLS-2201 to 2203). That
+is 188 of 425 sheets. The remaining 27 listings still show the code-drawn sheets until
+their turn comes; 237 sheets are still to be drawn, at roughly ten a session.
 
 ## 2. How a pattern is tied to its product
 
