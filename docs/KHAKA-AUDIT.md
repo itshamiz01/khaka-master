@@ -23,6 +23,24 @@ The last two lines are the honest core of this report: every set is a **concept*
 from that listing's own specification, and not one has been signed off against a traced
 production khaka. Each listing says so on the page.
 
+## 1a. What the drawings actually look like
+
+The sheets are drawn in the language of a working atelier tracing, not as illustrations:
+cream paper, fine black ink, every composition mirrored about a centre line. Parts that a
+karigar works flat — the yoke, the neck edge, the pallu end, the hem — are massed with
+scrollwork, roses, leaves and curling stems rather than filled with a colour block.
+
+Each sheet carries:
+
+- a cloth swatch painted with that listing's own colour and its own metal (zari, zardozi,
+  aari, sequins, beads, thread), so the sheet can be read against the fabric it belongs to;
+- the part's traced outline on the correct scale — a long coat panel with collar and placket
+  for a sherwani, a short centred bodice for a lehenga or blouse, a gore that widens to the
+  hem for a kali, a band strip with its repeat bracketed for a hem or cuff;
+- the listing's code, the part name, the motif family and the scale, plus
+  `CONCEPT TRACING · AWAITING TECHNICAL VERIFICATION` in the footer of every sheet;
+- a bordered drawing field so nothing printed on the sheet leaves the traced edge.
+
 ## 2. How a pattern is tied to its product
 
 `design_media` holds the relationship directly:

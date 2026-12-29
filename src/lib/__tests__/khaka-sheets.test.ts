@@ -31,7 +31,7 @@ describe("khaka sheets — one drawing per product, drawn from that product's sp
         expect(svg).toContain(spec.code);
         expect(svg).toContain(component.label);
         expect(svg.toLowerCase()).toContain(cloth.toLowerCase());
-        expect(svg).toContain("CONCEPT KHAKA");
+        expect(svg).toContain("CONCEPT TRACING");
       }
     }
   });
