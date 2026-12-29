@@ -57,9 +57,10 @@ repeat at the border.
 generator skips those parts, so a rebuild can never overwrite a drawn sheet with a code
 one.
 
-**Where this stands:** one listing is fully drawn — KM-SHW-2403, Gold Floral Embroidered
-Sherwani, all 11 sheets. The other 49 listings still show the code-drawn sheets until their
-turn comes.
+**Where this stands:** eleven listings are fully drawn, sheet for sheet — the five sherwanis
+(KM-SHW-2403 to 2407) and six kurtas (KM-MKR-2001, 2003, 2004, 2005, 2006, 2007). The
+remaining 39 listings still show the code-drawn sheets until their turn comes; 305 sheets
+are still to be drawn, at roughly ten a session.
 
 ## 2. How a pattern is tied to its product
 
